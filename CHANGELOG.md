@@ -2,6 +2,36 @@
 
 All notable changes to `livewire-workflows` will be documented in this file.
 
+## 2.1.0 - 2026-12-23
+
+Mistakes in workflow definitions are now reported instead of ending in a silent 404, old workflow state can be pruned, and step components that rely on their route keep their workflow name on Livewire updates.
+
+### Check before you update
+
+- **Invalid workflow definitions are reported.** A workflow with, for example, a component or guard class that does not exist used to be left out without any message. It now throws an `InvalidWorkflowConfigurationException` in the `testing` environment and on web requests in `local`. Everywhere else it is logged as an error and skipped, and the other workflows still load. Run `php artisan workflows:audit` locally to find invalid definitions first. See the [upgrade guide](https://github.com/pixelworxio/livewire-workflows/blob/main/UPGRADE.md). (#38)
+- **Two unused Composer requirements are gone:** `spatie/laravel-package-tools` and `illuminate/pipeline`. If your app uses Spatie's package without requiring it, add it to your own `composer.json`. (#35)
+- **The unused `$pipeline` parameter of `WorkflowEngine::__construct()` is gone.** This affects only code that passes `pipeline:` by name and subclasses that read `$this->pipeline`. (#35)
+
+No database migration is needed.
+
+### Added
+
+- `php artisan workflows:prune` permanently deletes workflow state that has not been saved for 30 days, or the number set with `WORKFLOWS_PRUNE_DAYS` or `--days=`. It works with the Eloquent repository and runs only when you run or schedule it. (#37)
+
+### Changed
+
+- `workflows:audit` reports skipped workflows and fails, and `workflows:scan` lists them. (#38)
+
+### Fixed
+
+- A step component that relies on route detection keeps its workflow name and step key on Livewire update requests, so `continue()`, `back()` and `#[WorkflowState]` saving work there. (#36)
+- `back()` works without arguments in components with `#[WorkflowName]`. (#36)
+- `workflows:scan` no longer crashes on a component with `#[WorkflowStep]` or on a `[Controller::class, 'method']` step. It no longer prints an order for attributed components; step order comes from the workflow definition. (#40)
+- Documentation examples no longer redeclare `$workflowName` in classes that use `InteractsWithWorkflows`, which stopped PHP with a fatal error. If you copied one, use `#[WorkflowStep]` or `#[WorkflowName]` instead. (#42)
+- The cart example in `STATE_MANAGEMENT.md` loads the cart. (#43)
+
+**Full Changelog**: https://github.com/pixelworxio/livewire-workflows/compare/2.0.0...2.1.0
+
 ## \[Unreleased\]
 
 ### Added

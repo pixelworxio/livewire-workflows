@@ -12,7 +12,7 @@ use Pixelworxio\LivewireWorkflows\Support\WorkflowResolver;
 /**
  * Entry controller for workflow routes.
  *
- * Handles GET requests to workflow entry points, evaluates the pipeline,
+ * Handles GET requests to workflow entry points, evaluates the guards,
  * and redirects to the first unmet step or finish route.
  */
 class WorkflowEntryController extends Controller

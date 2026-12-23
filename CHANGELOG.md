@@ -2,6 +2,12 @@
 
 All notable changes to `livewire-workflows` will be documented in this file.
 
+## [Unreleased]
+
+### Removed
+
+- **Laravel 11 support**: every Laravel 11 release has open security advisories, and current Composer versions refuse to install it by default. Laravel 12 or 13 is now required.
+
 ## 1.0.0 - 2026-08-14
 
 ### What's Changed

@@ -213,7 +213,6 @@ beforeEach(function () {
     config()->set('session.files', $this->tempPath);
     config()->set('auth.providers.users', ['driver' => 'eloquent', 'model' => User::class]);
 
-    $this->loadWorkflowMigrations();
     Schema::create('users', function ($table) {
         $table->id();
         $table->string('password')->nullable();

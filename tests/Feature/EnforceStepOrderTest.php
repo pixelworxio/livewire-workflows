@@ -205,9 +205,6 @@ test('the redirect uses the parameters in the URL, not the stored ones', functio
 });
 
 test('the check only calls passes and leaves events and state alone', function (string $repository) {
-    if ($repository === 'eloquent') {
-        $this->loadWorkflowMigrations();
-    }
     config()->set('livewire-workflows.repository', $repository);
     foreach ([WorkflowStateRepository::class, WorkflowEngine::class, WorkflowResolver::class] as $singleton) {
         app()->forgetInstance($singleton);

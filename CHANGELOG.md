@@ -24,6 +24,12 @@ All notable changes to `livewire-workflows` will be documented in this file.
 - A step component that relies on route detection keeps its workflow name and step key on Livewire update requests, so `continue()`, `back()` and `#[WorkflowState]` saving work there. The detection uses the page the component was rendered on.
 - Components with `#[WorkflowName]` or a `$workflowName` property now get the step key from that page too, so `back()` works without arguments.
 
+### Internal
+
+- CI runs the tests on PHP 8.3, 8.4 and 8.5 with Laravel 12 and 13 and Livewire 3 and 4.
+- Tests and static analysis run on pull requests, including pull requests from forks. Pushes trigger them on `main` only.
+- The test suite uses the default `eloquent` state repository.
+
 ## 2.0.0 - 2026-12-23
 
 Guests keep their progress when they log in or open a resume link, users can no longer skip ahead, and one user can run the same workflow several times in parallel.

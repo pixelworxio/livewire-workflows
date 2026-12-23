@@ -54,10 +54,6 @@ beforeEach(function () {
         foreach ([WorkflowStateRepository::class, WorkflowEngine::class, WorkflowResolver::class] as $singleton) {
             app()->forgetInstance($singleton);
         }
-
-        if ($repository === 'eloquent') {
-            $this->loadWorkflowMigrations();
-        }
     };
 
     // Visit the entry route while $step is the first unmet step.

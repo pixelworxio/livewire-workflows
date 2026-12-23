@@ -3,9 +3,13 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
 use Pixelworxio\LivewireWorkflows\Commands\WorkflowsUpgradeCommand;
 
 beforeEach(function () {
+    // An app that is still to be upgraded has no workflow_states table.
+    Schema::dropIfExists('workflow_states');
+
     $this->configPath = config_path('livewire-workflows.php');
 
     // Clean up config and migrations before each test

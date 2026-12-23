@@ -13,7 +13,6 @@ use Tests\Support\FailingGuard;
 use Tests\Support\TestStepOneComponent;
 
 beforeEach(function () {
-    $this->loadWorkflowMigrations();
     config()->set('livewire-workflows.repository', 'eloquent');
 
     app(WorkflowRegistrar::class)->clear();

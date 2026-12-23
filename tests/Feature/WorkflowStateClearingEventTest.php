@@ -8,9 +8,14 @@ use Pixelworxio\LivewireWorkflows\Contracts\WorkflowStateRepository;
 use Pixelworxio\LivewireWorkflows\Events\WorkflowCompleted;
 use Pixelworxio\LivewireWorkflows\Events\WorkflowStateClearing;
 use Pixelworxio\LivewireWorkflows\Facades\Workflow;
+use Pixelworxio\LivewireWorkflows\Support\UserKeyResolver;
 
 beforeEach(function () {
     Event::fake();
+
+    // A known guest key, so state written here belongs to the guest who makes the request.
+    $this->userKey = 'guest-test';
+    session()->put(UserKeyResolver::SESSION_KEY, $this->userKey);
 
     app(Pixelworxio\LivewireWorkflows\Registrar\WorkflowRegistrar::class)->clear();
 
@@ -34,12 +39,10 @@ beforeEach(function () {
 
 test('fires WorkflowStateClearing event when workflow completes with state data', function () {
     $repository = app(WorkflowStateRepository::class);
-    $sessionId = session()->getId();
-    $userKey = 'guest-'.md5(request()->ip().(request()->userAgent() ?? 'unknown'));
 
     // Set some state data
-    $repository->setState('onboarding', $sessionId, 'email', 'test@example.com');
-    $repository->setState('onboarding', $sessionId, 'name', 'John Doe');
+    $repository->setState('onboarding', $this->userKey, 'email', 'test@example.com');
+    $repository->setState('onboarding', $this->userKey, 'name', 'John Doe');
 
     // Complete the workflow (all guards pass)
     $guard = Tests\Support\TestStepOneGuard::class;
@@ -62,12 +65,11 @@ test('does not fire WorkflowStateClearing event when no state data exists', func
 
 test('clears state data after firing WorkflowStateClearing event', function () {
     $repository = app(WorkflowStateRepository::class);
-    $sessionId = session()->getId();
 
     // Set some state data
-    $repository->setState('onboarding', $sessionId, 'email', 'test@example.com');
+    $repository->setState('onboarding', $this->userKey, 'email', 'test@example.com');
 
-    expect($repository->getAllState('onboarding', $sessionId))->not->toBeEmpty();
+    expect($repository->getAllState('onboarding', $this->userKey))->not->toBeEmpty();
 
     // Complete the workflow
     Tests\Support\TestStepOneGuard::$shouldPass = true;
@@ -75,18 +77,17 @@ test('clears state data after firing WorkflowStateClearing event', function () {
     $this->get('/onboarding');
 
     // State should be cleared
-    expect($repository->getAllState('onboarding', $sessionId))->toBeEmpty();
+    expect($repository->getAllState('onboarding', $this->userKey))->toBeEmpty();
 });
 
 test('event contains complete state snapshot', function () {
     $repository = app(WorkflowStateRepository::class);
-    $sessionId = session()->getId();
 
     // Set complex state data
-    $repository->setState('onboarding', $sessionId, 'user.email', 'test@example.com');
-    $repository->setState('onboarding', $sessionId, 'user.name', 'John Doe');
-    $repository->setState('onboarding', $sessionId, 'preferences.theme', 'dark');
-    $repository->setState('onboarding', $sessionId, 'preferences.notifications', true);
+    $repository->setState('onboarding', $this->userKey, 'user.email', 'test@example.com');
+    $repository->setState('onboarding', $this->userKey, 'user.name', 'John Doe');
+    $repository->setState('onboarding', $this->userKey, 'preferences.theme', 'dark');
+    $repository->setState('onboarding', $this->userKey, 'preferences.notifications', true);
 
     Tests\Support\TestStepOneGuard::$shouldPass = true;
 
@@ -97,9 +98,8 @@ test('event contains complete state snapshot', function () {
 
 test('listener can capture state before clearing', function () {
     $repository = app(WorkflowStateRepository::class);
-    $sessionId = session()->getId();
 
-    $repository->setState('onboarding', $sessionId, 'important_data', 'must_be_saved');
+    $repository->setState('onboarding', $this->userKey, 'important_data', 'must_be_saved');
 
     Tests\Support\TestStepOneGuard::$shouldPass = true;
 
@@ -110,5 +110,5 @@ test('listener can capture state before clearing', function () {
     });
 
     // State should still be cleared
-    expect($repository->getAllState('onboarding', $sessionId))->toBeEmpty();
+    expect($repository->getAllState('onboarding', $this->userKey))->toBeEmpty();
 });

@@ -673,7 +673,7 @@ class TestStepOneGuard implements GuardContract
 - Extends `Orchestra\Testbench\TestCase`
 - Registers `LivewireServiceProvider` and `LivewireWorkflowsServiceProvider`
 - Configures in-memory SQLite for tests
-- Provides `loadWorkflowMigrations()` helper
+- Uses the package default `eloquent` repository and loads its migration
 
 ### Running Tests
 

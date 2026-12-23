@@ -17,7 +17,6 @@ use Tests\Support\FailingGuard;
 use Tests\Support\TestStepOneComponent;
 
 beforeEach(function () {
-    $this->loadWorkflowMigrations();
     useRepository('eloquent');
     $this->freezeTime();
 });

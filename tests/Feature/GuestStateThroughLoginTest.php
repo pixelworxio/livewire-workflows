@@ -59,7 +59,6 @@ beforeEach(function () {
     config()->set('auth.providers.users', ['driver' => 'eloquent', 'model' => User::class]);
     config()->set('auth.guards.admin', ['driver' => 'session', 'provider' => 'users']);
 
-    $this->loadWorkflowMigrations();
     Schema::create('users', function ($table) {
         $table->id();
         $table->string('password')->nullable();

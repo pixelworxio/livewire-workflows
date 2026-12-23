@@ -29,8 +29,13 @@ class WorkflowsAuditCommand extends Command
         $this->newLine();
 
         $workflows = $registrar->all();
+        $invalid = $registrar->invalid();
 
-        if (empty($workflows)) {
+        foreach ($invalid as $flow => $e) {
+            $this->line("<fg=red>✗</> Workflow '{$flow}' is invalid: {$e->getMessage()}");
+        }
+
+        if (empty($workflows) && empty($invalid)) {
             $this->warn('No workflows registered. Nothing to audit.');
             $this->newLine();
             $this->line('Define workflows in routes/workflows.php and run this command again.');
@@ -38,7 +43,7 @@ class WorkflowsAuditCommand extends Command
             return self::SUCCESS;
         }
 
-        $totalIssues = 0;
+        $totalIssues = count($invalid);
 
         foreach ($workflows as $workflow) {
             $issues = $this->auditWorkflow($workflow);
@@ -49,7 +54,7 @@ class WorkflowsAuditCommand extends Command
         $totalIssues += count($orphanIssues);
 
         $this->newLine();
-        $this->printSummary(count($workflows), $totalIssues);
+        $this->printSummary(count($workflows) + count($invalid), $totalIssues);
 
         return $totalIssues > 0 ? self::FAILURE : self::SUCCESS;
     }

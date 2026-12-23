@@ -753,7 +753,7 @@ class ProfileCompleteGuard implements GuardContract
 ->historyMode('stack')  // Full history stack for back navigation
 ```
 
-**Stack Mode**: Enables `$this->back()` to return to previous steps.
+**Stack Mode**: Enables `$this->back()` to return to previous steps. Each step appears in the stack once: advancing to a step already in it unwinds to that step.
 
 ### 4. State Scoping
 

@@ -67,18 +67,19 @@ class WorkflowEngine
     {
         $userKey = $this->getUserKey($request, $workflow);
 
-        // If using history stack, pop from history
         if ($workflow->hasHistory()) {
             $history = $this->stateRepository->getHistory($workflow->flow, $userKey);
 
-            // Remove current step from history if it's the last item
-            if (! empty($history) && end($history) === $currentKey) {
-                array_pop($history);
+            // Histories stored by 1.0.0 may repeat steps; the first occurrence always leads back to the start.
+            $index = array_search($currentKey, $history, true);
+
+            if ($index > 0) {
+                return $history[$index - 1];
             }
 
-            // Get the previous step from history
-            if (! empty($history)) {
-                return end($history);
+            // At the start of history, falling back to a step visited later would loop.
+            if ($index === 0 && $this->hasVisitedEarlierStep($workflow, $currentKey, $history)) {
+                return null;
             }
         }
 
@@ -112,7 +113,7 @@ class WorkflowEngine
 
         // Add to history if enabled
         if ($workflow->hasHistory()) {
-            $this->stateRepository->pushHistory($workflow->flow, $userKey, $toKey);
+            $this->recordInHistory($workflow, $userKey, $toKey);
         }
 
         // Call onEnter for new step's guard
@@ -207,6 +208,42 @@ class WorkflowEngine
             'next_step' => $nextStepKey,
             'is_complete' => $nextStepKey === null,
         ];
+    }
+
+    /**
+     * Push a step onto the history stack, or unwind to it if it is already there.
+     */
+    protected function recordInHistory(WorkflowDefinition $workflow, string|int $userKey, string $toKey): void
+    {
+        $history = $this->stateRepository->getHistory($workflow->flow, $userKey);
+
+        if (! in_array($toKey, $history, true)) {
+            $this->stateRepository->pushHistory($workflow->flow, $userKey, $toKey);
+
+            return;
+        }
+
+        while (array_pop($history) !== $toKey) {
+            $this->stateRepository->popHistory($workflow->flow, $userKey);
+        }
+    }
+
+    /**
+     * Determine whether any step ordered before the given step is in the history.
+     *
+     * @param  array<string>  $history
+     */
+    protected function hasVisitedEarlierStep(WorkflowDefinition $workflow, string $currentKey, array $history): bool
+    {
+        while ($step = $workflow->getPreviousStep($currentKey)) {
+            if (in_array($step->key, $history, true)) {
+                return true;
+            }
+
+            $currentKey = $step->key;
+        }
+
+        return false;
     }
 
     /**

@@ -10,6 +10,7 @@ All notable changes to `livewire-workflows` will be documented in this file.
 
 ### Fixed
 
+- **Back navigation with `historyMode('stack')`**: repeated `back()` calls now walk to the first step instead of bouncing between two steps. Returning to a step already in the history unwinds to it, and refreshing the entry route no longer adds duplicates. Histories stored by 1.0.0 need no migration.
 - **Guest progress is kept through session regeneration and login**: guests now have a random key kept in their session instead of the session ID, and their workflow state moves to their account when they log in. State the user already has is never overwritten. Guests who are part-way through a workflow keep their progress.
 - **Guest resume links restore saved state**: opening one in another browser copies the guest's step, history, metadata and state to the visitor, unless they already have saved data. Progress on the two devices is separate from then on.
 - Resume links return 404 instead of 500 when the workflow's required route parameters are no longer stored.

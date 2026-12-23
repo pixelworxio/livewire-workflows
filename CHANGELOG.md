@@ -8,6 +8,10 @@ All notable changes to `livewire-workflows` will be documented in this file.
 
 - **Laravel 11 support**: every Laravel 11 release has open security advisories, and current Composer versions refuse to install it by default. Laravel 12 or 13 is now required.
 
+### Fixed
+
+- **Back navigation with `historyMode('stack')`**: repeated `back()` calls now walk to the first step instead of bouncing between two steps. Returning to a step already in the history unwinds to it, and refreshing the entry route no longer adds duplicates. Histories stored by 1.0.0 need no migration.
+
 ## 1.0.0 - 2026-08-14
 
 ### What's Changed

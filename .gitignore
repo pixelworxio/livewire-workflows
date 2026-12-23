@@ -3,6 +3,8 @@
 
 # Frontend Assets
 /node_modules
+/package-lock.json
+/tests/Browser/Screenshots
 
 # Logs
 npm-debug.log

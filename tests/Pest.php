@@ -6,9 +6,11 @@ use Illuminate\Testing\TestResponse;
 use Pixelworxio\LivewireWorkflows\Contracts\WorkflowStateRepository;
 use Pixelworxio\LivewireWorkflows\Support\WorkflowEngine;
 use Pixelworxio\LivewireWorkflows\Support\WorkflowResolver;
+use Tests\Browser\BrowserTestCase;
 use Tests\TestCase;
 
 uses(TestCase::class)->in('Feature', 'Unit');
+uses(BrowserTestCase::class)->in('Browser');
 
 expect()->extend('toBeOne', function () {
     return $this->toBe(1);

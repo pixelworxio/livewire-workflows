@@ -148,6 +148,7 @@ livewire-workflows/
 │   ├── Support/                       # Core Support Classes
 │   │   ├── WorkflowDefinition.php     # Workflow DTO
 │   │   ├── StepDefinition.php         # Step DTO
+│   │   ├── UserKeyResolver.php        # User and guest state keys
 │   │   ├── WorkflowEngine.php         # Core execution logic
 │   │   ├── WorkflowResolver.php       # High-level API
 │   │   ├── WorkflowInstance.php       # Fluent workflow interface
@@ -293,8 +294,10 @@ This approach addresses edge cases where:
 
 **User Key Resolution**:
 1. Authenticated user ID (if logged in)
-2. Session ID (if session available)
+2. Guest key kept in the session: `guest-{uuid}` (if session available)
 3. Guest fingerprint: `guest-{md5(IP + UserAgent)}`
+
+`UserKeyResolver` (`src/Support/UserKeyResolver.php`) is the only place that decides this. The engine, resolver, state manager and trait all delegate to it. It also listens for Laravel's `Login` event and moves the guest's state for each registered workflow to the user, unless the user already has state for that workflow.
 
 ### 7. Guard Contract (`src/Contracts/GuardContract.php`)
 
@@ -754,7 +757,7 @@ class ProfileCompleteGuard implements GuardContract
 
 **State is scoped per**:
 - Workflow name
-- User key (auth ID > session ID > guest fingerprint)
+- User key (auth ID > session guest key > guest fingerprint)
 
 **No cross-workflow sharing** - by design for data isolation.
 

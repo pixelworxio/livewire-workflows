@@ -36,11 +36,10 @@ test('getUserKey() returns guest fingerprint when session is not available', fun
 
     $userKey = $manager->getUserKey();
 
-    // Should be a guest fingerprint
-    expect($userKey)->toStartWith('guest-');
+    expect($userKey)->toBe('guest-'.md5($request->ip().$request->userAgent()));
 });
 
-test('getUserKey() returns session ID when session is available', function () {
+test('getUserKey() returns a string key for a guest', function () {
     $repository = app(WorkflowStateRepository::class);
     $manager = new WorkflowStateManager('test-flow', $repository);
 
@@ -48,7 +47,6 @@ test('getUserKey() returns session ID when session is available', function () {
 
     $userKey = $manager->getUserKey();
 
-    // Should be a non-null string (session ID)
     expect($userKey)->not->toBeNull()
         ->and($userKey)->toBeString();
 });

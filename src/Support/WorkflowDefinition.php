@@ -135,14 +135,14 @@ class WorkflowDefinition
     /**
      * Parse route parameters from a path.
      *
-     * Extracts parameter names from route placeholders like {user}, {product:id}, etc.
+     * Extracts parameter names from route placeholders like {user}, {product:id}, {shop?}, etc.
      *
      * @param  string  $path  The route path
      * @return array<string> Array of parameter names
      */
     protected function parseRouteParameters(string $path): array
     {
-        preg_match_all('/\{([^}:]+)/', $path, $matches);
+        preg_match_all('/\{([^}:?]+)/', $path, $matches);
 
         return $matches[1] ?? [];
     }

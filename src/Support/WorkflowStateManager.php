@@ -41,7 +41,7 @@ class WorkflowStateManager
     public function set(string $key, mixed $value): self
     {
         $this->repository->setState(
-            $this->workflowName,
+            $this->resolveRunKey(forWriting: true),
             $this->resolveUserKey(),
             $key,
             $value
@@ -56,7 +56,7 @@ class WorkflowStateManager
     public function get(string $key, mixed $default = null): mixed
     {
         $value = $this->repository->getState(
-            $this->workflowName,
+            $this->resolveRunKey(),
             $this->resolveUserKey(),
             $key
         );
@@ -70,7 +70,7 @@ class WorkflowStateManager
     public function has(string $key): bool
     {
         return $this->repository->hasState(
-            $this->workflowName,
+            $this->resolveRunKey(),
             $this->resolveUserKey(),
             $key
         );
@@ -82,7 +82,7 @@ class WorkflowStateManager
     public function forget(string $key): self
     {
         $this->repository->forgetState(
-            $this->workflowName,
+            $this->resolveRunKey(),
             $this->resolveUserKey(),
             $key
         );
@@ -96,7 +96,7 @@ class WorkflowStateManager
     public function all(): array
     {
         return $this->repository->getAllState(
-            $this->workflowName,
+            $this->resolveRunKey(),
             $this->resolveUserKey()
         );
     }
@@ -107,7 +107,7 @@ class WorkflowStateManager
     public function clear(?string $namespace = null): self
     {
         $this->repository->clearState(
-            $this->workflowName,
+            $this->resolveRunKey(),
             $this->resolveUserKey(),
             $namespace
         );
@@ -133,5 +133,21 @@ class WorkflowStateManager
         }
 
         return $this->userKey;
+    }
+
+    /**
+     * Resolve the key of the workflow run the request belongs to.
+     */
+    protected function resolveRunKey(bool $forWriting = false): string
+    {
+        if ($this->request === null) {
+            return $this->workflowName;
+        }
+
+        $runs = app(WorkflowRuns::class);
+
+        return $forWriting
+            ? $runs->keyForWriting($this->workflowName, $this->request, $this->resolveUserKey())
+            : $runs->key($this->workflowName, $this->request, $this->resolveUserKey());
     }
 }

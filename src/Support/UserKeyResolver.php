@@ -58,7 +58,7 @@ class UserKeyResolver
 
         try {
             foreach ($this->flows() as $flow) {
-                $this->move($flow, $guestKey, $event->user->getAuthIdentifier());
+                app(WorkflowRuns::class)->moveAll($flow, $guestKey, $event->user->getAuthIdentifier());
             }
         } catch (\Throwable $e) {
             report($e);
@@ -66,15 +66,24 @@ class UserKeyResolver
     }
 
     /**
-     * Copy a guest's workflow state to a visitor who has no saved data of their own.
+     * Copy a run of a guest's workflow to a visitor who has no saved data of their own for it.
      *
      * The visitor never takes over the guest's key: whoever made the link could
      * then read what the visitor enters.
+     *
+     * @param  array<string, string>|null  $run  Route parameters of the run; defaults to the guest's most recent one
      */
-    public function copyGuestState(string $flow, string $guestKey, string|int $visitorKey): void
+    public function copyGuestState(string $flow, string $guestKey, string|int $visitorKey, ?array $run = null): void
     {
-        $repository = app(WorkflowStateRepository::class);
-        $visitorState = $repository->getAllState($flow, $visitorKey);
+        $runs = app(WorkflowRuns::class);
+        $latest = $runs->latest($flow, $guestKey); // Also moves v1.0.0 state to its run, so call it either way.
+        $run ??= $latest;
+
+        if ($run !== null) {
+            $runs->open($flow, $visitorKey, $run);
+        }
+
+        $visitorState = app(WorkflowStateRepository::class)->getAllState($runs->keyFor($flow, $run), $visitorKey);
         unset($visitorState['_route_parameters']);
 
         // Viewing a step stores its untouched properties, so empty values are not saved data.
@@ -82,14 +91,7 @@ class UserKeyResolver
             return;
         }
 
-        $source = $this->read($flow, $guestKey);
-
-        if (! array_filter($source)) {
-            return;
-        }
-
-        $repository->clear($flow, $visitorKey);
-        $this->write($flow, $visitorKey, $source);
+        $runs->copy($flow, $guestKey, $visitorKey, $run);
     }
 
     protected function guestKey(Session $session): string
@@ -103,7 +105,7 @@ class UserKeyResolver
         // Up to v1.0.0, guest state was keyed by session ID.
         foreach ($this->flows() as $flow) {
             foreach ($this->sessionIdKeys($session, $flow) as $sessionId) {
-                $this->move($flow, $sessionId, $guestKey);
+                app(WorkflowRuns::class)->moveAll($flow, $sessionId, $guestKey);
             }
         }
 
@@ -137,60 +139,5 @@ class UserKeyResolver
     protected function flows(): array
     {
         return array_map('strval', array_keys(app(WorkflowRegistrar::class)->all()));
-    }
-
-    /**
-     * Move a workflow's state between keys, unless the target already has some.
-     */
-    protected function move(string $flow, string $from, string|int $to): void
-    {
-        $source = $this->read($flow, $from);
-
-        if (! array_filter($source) || array_filter($this->read($flow, $to))) {
-            return;
-        }
-
-        $this->write($flow, $to, $source);
-        app(WorkflowStateRepository::class)->clear($flow, $from);
-    }
-
-    /**
-     * @return array{?string, array, array, array} Current step, history, metadata and state
-     */
-    protected function read(string $flow, string|int $key): array
-    {
-        $repository = app(WorkflowStateRepository::class);
-
-        return [
-            $repository->getCurrentStep($flow, $key),
-            $repository->getHistory($flow, $key),
-            $repository->getMetadata($flow, $key),
-            $repository->getAllState($flow, $key),
-        ];
-    }
-
-    /**
-     * @param  array{?string, array, array, array}  $source  As returned by read()
-     */
-    protected function write(string $flow, string|int $to, array $source): void
-    {
-        $repository = app(WorkflowStateRepository::class);
-        [$currentStep, $history, $metadata, $state] = $source;
-
-        if ($currentStep !== null) {
-            $repository->setCurrentStep($flow, $to, $currentStep);
-        }
-
-        foreach ($history as $stepKey) {
-            $repository->pushHistory($flow, $to, $stepKey);
-        }
-
-        if ($metadata) {
-            $repository->setMetadata($flow, $to, $metadata);
-        }
-
-        foreach ($state as $key => $value) {
-            $repository->setState($flow, $to, (string) $key, $value);
-        }
     }
 }

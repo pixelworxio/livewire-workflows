@@ -23,6 +23,7 @@ use Pixelworxio\LivewireWorkflows\Support\RouteRegistrar;
 use Pixelworxio\LivewireWorkflows\Support\UserKeyResolver;
 use Pixelworxio\LivewireWorkflows\Support\WorkflowEngine;
 use Pixelworxio\LivewireWorkflows\Support\WorkflowResolver;
+use Pixelworxio\LivewireWorkflows\Support\WorkflowRuns;
 
 class LivewireWorkflowsServiceProvider extends ServiceProvider
 {
@@ -72,6 +73,7 @@ class LivewireWorkflowsServiceProvider extends ServiceProvider
         $this->registerRoutes();
 
         Event::listen(Login::class, [UserKeyResolver::class, 'claimGuestState']);
+        \Livewire\on('snapshot-verified', WorkflowRuns::rememberOriginalRoute(...));
     }
 
     protected function registerPublishing(): void

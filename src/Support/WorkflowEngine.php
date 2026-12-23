@@ -69,7 +69,8 @@ class WorkflowEngine
 
         // If using history stack, pop from history
         if ($workflow->hasHistory()) {
-            $history = $this->stateRepository->getHistory($workflow->flow, $userKey);
+            $runKey = app(WorkflowRuns::class)->key($workflow->flow, $request, $userKey);
+            $history = $this->stateRepository->getHistory($runKey, $userKey);
 
             // Remove current step from history if it's the last item
             if (! empty($history) && end($history) === $currentKey) {
@@ -94,7 +95,8 @@ class WorkflowEngine
     public function advanceTo(WorkflowDefinition $workflow, string $toKey, Request $request): void
     {
         $userKey = $this->getUserKey($request, $workflow);
-        $fromKey = $this->stateRepository->getCurrentStep($workflow->flow, $userKey);
+        $runKey = app(WorkflowRuns::class)->keyForWriting($workflow->flow, $request, $userKey);
+        $fromKey = $this->stateRepository->getCurrentStep($runKey, $userKey);
 
         // Call onExit for previous step's guard
         if ($fromKey !== null) {
@@ -108,11 +110,11 @@ class WorkflowEngine
         }
 
         // Update current step
-        $this->stateRepository->setCurrentStep($workflow->flow, $userKey, $toKey);
+        $this->stateRepository->setCurrentStep($runKey, $userKey, $toKey);
 
         // Add to history if enabled
         if ($workflow->hasHistory()) {
-            $this->stateRepository->pushHistory($workflow->flow, $userKey, $toKey);
+            $this->stateRepository->pushHistory($runKey, $userKey, $toKey);
         }
 
         // Call onEnter for new step's guard
@@ -140,8 +142,11 @@ class WorkflowEngine
     {
         $userKey = $this->getUserKey($request, $workflow);
 
+        $runs = app(WorkflowRuns::class);
+        $run = $runs->current($workflow->flow, $request, $userKey);
+
         // Get state data before clearing
-        $stateData = $this->stateRepository->getAllState($workflow->flow, $userKey);
+        $stateData = $this->stateRepository->getAllState($runs->keyFor($workflow->flow, $run), $userKey);
 
         if (! empty($stateData)) {
             event(new WorkflowStateClearing(
@@ -151,8 +156,8 @@ class WorkflowEngine
             ));
         }
 
-        // Clear workflow state
-        $this->stateRepository->clear($workflow->flow, $userKey);
+        // Clear the state of this run only
+        $runs->clear($workflow->flow, $userKey, $run);
 
         // Fire completion event
         event(new WorkflowCompleted(
@@ -196,7 +201,8 @@ class WorkflowEngine
         }
 
         $userKey = $this->getUserKey($request, $workflow);
-        $currentStepKey = $this->stateRepository->getCurrentStep($workflow->flow, $userKey);
+        $runKey = app(WorkflowRuns::class)->key($workflow->flow, $request, $userKey);
+        $currentStepKey = $this->stateRepository->getCurrentStep($runKey, $userKey);
 
         return [
             'total' => $totalSteps,

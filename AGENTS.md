@@ -364,12 +364,11 @@ use Pixelworxio\LivewireWorkflows\Attributes\WorkflowName;
 class VerifyEmailStep extends Component
 {
     use InteractsWithWorkflows;
-    // No need to set protected ?string $workflowName = 'onboarding';
 }
 ```
 
 **Benefits**:
-- Eliminates boilerplate of setting `$workflowName` property
+- Declares the workflow name without a property. Do not redeclare `$workflowName` in a class that uses the trait, it is a fatal error
 - Makes workflow association explicit and declarative
 - Auto-detected during `bootInteractsWithWorkflows()`
 - Falls back to route-based auto-detection if not present
@@ -793,12 +792,10 @@ use Pixelworxio\LivewireWorkflows\Attributes\WorkflowName;
 class ProfileStep extends Component
 {
     use InteractsWithWorkflows;
-
-    // No need to set protected ?string $workflowName = 'onboarding';
 }
 ```
 
-The `#[WorkflowName]` attribute eliminates the need to manually set `$workflowName` property. The trait automatically reads the attribute during boot. If no attribute is present, it falls back to auto-detection from the route name.
+The `#[WorkflowName]` attribute sets the workflow name. The trait automatically reads the attribute during boot. If no attribute is present, it falls back to auto-detection from the route name.
 
 **Automatic Persistence**:
 ```php
@@ -912,7 +909,7 @@ dd($this->allWorkflowState());
 
 **Common Issues**:
 - Guard logic inverted (remember: `passes() = true` → skip)
-- Missing `workflowName` property in component
+- Component has no `#[WorkflowStep]` or `#[WorkflowName]` and is not rendered on a workflow step route
 - Workflow not registered in `routes/workflows.php`
 - Route middleware blocking access
 
@@ -935,7 +932,7 @@ dd($this->allWorkflowState());
 **Problem**: Component properties not saving
 
 **Solution**:
-- Ensure `workflowName` is set in component
+- Ensure the component has `#[WorkflowStep]` or `#[WorkflowName]`, or is rendered on a workflow step route
 - Verify `#[WorkflowState]` attribute is on public properties
 - Check repository configuration in `config/livewire-workflows.php`
 - For eloquent: ensure migration ran (`workflow_states` table exists)

@@ -23,6 +23,7 @@ All notable changes to `livewire-workflows` will be documented in this file.
 - A mistake in one workflow no longer returns a silent 404, and in production no longer stops the other workflows from being registered.
 - A step component that relies on route detection keeps its workflow name and step key on Livewire update requests, so `continue()`, `back()` and `#[WorkflowState]` saving work there. The detection uses the page the component was rendered on.
 - Components with `#[WorkflowName]` or a `$workflowName` property now get the step key from that page too, so `back()` works without arguments.
+- Documentation examples no longer declare `protected ?string $workflowName` in classes that use `InteractsWithWorkflows`, which stopped PHP with a fatal error. They use `#[WorkflowStep]` or `#[WorkflowName]`.
 
 ### Internal
 

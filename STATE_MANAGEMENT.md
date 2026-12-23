@@ -9,14 +9,14 @@ The package provides powerful state management capabilities for persisting data 
 Mark component properties with `#[WorkflowState]` to automatically persist them:
 
 ```php
+use Pixelworxio\LivewireWorkflows\Attributes\WorkflowName;
 use Pixelworxio\LivewireWorkflows\Attributes\WorkflowState;
 use Pixelworxio\LivewireWorkflows\Livewire\Concerns\InteractsWithWorkflows;
 
+#[WorkflowName('onboarding')]
 class ProfileStep extends Component
 {
     use InteractsWithWorkflows;
-    
-    protected ?string $workflowName = 'onboarding';
     
     #[WorkflowState]
     public ?string $fullName = null;
@@ -48,11 +48,10 @@ Properties are:
 Use helper methods for programmatic state control:
 
 ```php
+#[WorkflowName('checkout')]
 class PaymentStep extends Component
 {
     use InteractsWithWorkflows;
-    
-    protected ?string $workflowName = 'checkout';
     
     public function savePaymentMethod($method)
     {
@@ -286,11 +285,10 @@ public function up()
 
 ```php
 // Step 1: Personal Info
+#[WorkflowName('registration')]
 class PersonalInfoStep extends Component
 {
     use InteractsWithWorkflows;
-    
-    protected ?string $workflowName = 'registration';
     
     #[WorkflowState]
     public ?string $firstName = null;
@@ -315,11 +313,10 @@ class PersonalInfoStep extends Component
 }
 
 // Step 2: Account Security
+#[WorkflowName('registration')]
 class SecurityStep extends Component
 {
     use InteractsWithWorkflows;
-    
-    protected ?string $workflowName = 'registration';
     
     #[WorkflowState(encrypt: true)]
     public ?string $password = null;
@@ -347,11 +344,10 @@ class SecurityStep extends Component
 ### Preserving Cart Data
 
 ```php
+#[WorkflowName('checkout')]
 class CheckoutFlow extends Component
 {
     use InteractsWithWorkflows;
-    
-    protected ?string $workflowName = 'checkout';
     
     #[WorkflowState(namespace: 'cart')]
     public array $items = [];
@@ -398,7 +394,7 @@ Event::listen(WorkflowStateClearing::class, function ($event) {
 
 ## Best Practices
 
-1. **Set `workflowName`**: Always define `protected ?string $workflowName` in components using state
+1. **Declare the workflow name**: Add `#[WorkflowStep]` or `#[WorkflowName]` to components using state, see [Setting Workflow Name](README.md#setting-workflow-name)
 2. **Use Encryption**: Encrypt sensitive data with `encrypt: true`
 3. **Namespace Related Data**: Group related keys with `namespace`
 4. **Validate Before Storage**: Validate data before persisting it
@@ -408,7 +404,7 @@ Event::listen(WorkflowStateClearing::class, function ($event) {
 ## Troubleshooting
 
 **State not persisting?**
-- Ensure `workflowName` is set in your component
+- Ensure your component has `#[WorkflowStep]` or `#[WorkflowName]`, or is rendered on a workflow step route
 - Verify `WORKFLOWS_REPOSITORY=eloquent` is set in your `.env`
 - Confirm the `workflow_states` table exists: run `php artisan migrate`
 

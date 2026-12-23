@@ -9,8 +9,8 @@ use Attribute;
 /**
  * Attribute for declaring the workflow name on a Livewire component class.
  *
- * This eliminates the need to manually set the $workflowName property
- * in every component. Simply add this attribute to the component class:
+ * Add this attribute to the component class. Do not declare a $workflowName
+ * property there: InteractsWithWorkflows already declares it.
  *
  * @example
  * ```php
@@ -20,7 +20,6 @@ use Attribute;
  * class VerifyEmailStep extends Component
  * {
  *     use InteractsWithWorkflows;
- *     // No need to set protected ?string $workflowName = 'onboarding';
  * }
  * ```
  */

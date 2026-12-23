@@ -7,6 +7,7 @@ namespace Pixelworxio\LivewireWorkflows\Support;
 use Illuminate\Support\Facades\Route;
 use Pixelworxio\LivewireWorkflows\Http\Controllers\WorkflowEntryController;
 use Pixelworxio\LivewireWorkflows\Http\Controllers\WorkflowResumeController;
+use Pixelworxio\LivewireWorkflows\Http\Middleware\EnforceStepOrder;
 use Pixelworxio\LivewireWorkflows\Registrar\WorkflowRegistrar;
 
 /**
@@ -59,9 +60,12 @@ class RouteRegistrar
                     $precedenceMode
                 );
 
-                Route::middleware($stepMiddleware)
+                $route = Route::middleware([...$stepMiddleware, EnforceStepOrder::class])
                     ->get($routePath, $step->component)
                     ->name($routeName);
+
+                // Kept in the action, not in defaults(): defaults are passed to controllers as arguments.
+                $route->setAction([...$route->getAction(), 'workflow' => ['flow' => $workflow->flow, 'step' => $step->key]]);
             }
         }
     }

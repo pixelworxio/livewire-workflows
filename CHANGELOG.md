@@ -4,6 +4,10 @@ All notable changes to `livewire-workflows` will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- **Step order is now enforced on step URLs**: opening a later step directly redirects to the first unfinished earlier step, keeping route parameters. This changes default behaviour. Set `WORKFLOWS_ENFORCE_STEP_ORDER=false` to opt out. See [UPGRADE.md](UPGRADE.md).
+
 ### Removed
 
 - **Laravel 11 support**: every Laravel 11 release has open security advisories, and current Composer versions refuse to install it by default. Laravel 12 or 13 is now required.

@@ -6,6 +6,28 @@
 
 Every Laravel 11 release has open security advisories, and current Composer versions refuse to install it by default. Upgrade your application to Laravel 12 or 13 before updating this package.
 
+### Step URLs now enforce step order
+
+Opening a step URL such as `/checkout/payment` used to load the page even when earlier steps were unfinished. It now redirects to the first earlier step whose guard does not pass, keeping the URL's route parameters. This is on by default, including for apps with an older published config.
+
+Finished steps, the current step, and steps without guards still load when nothing before them is unfinished.
+
+**Check these before you upgrade:**
+
+- **Links and tests that open a later step directly** are redirected unless the earlier guards pass.
+- **Guards now also run on step requests**, not only on the entry route. Each step request calls `passes()` on the earlier guards, so keep it fast and free of side effects.
+- **Guards that read `$request->user()`** run behind the requested step's middleware. If a later step can be opened by guests, earlier guards must handle a null user.
+- **Guards that read a route parameter** may receive a bound model instead of a string when the requested step is a controller that type-hints the model.
+- **Resume links opened in another browser by a guest** redirect to an earlier step if its guard depends on that browser's session.
+
+**To keep the old behaviour**, set this in `.env`:
+
+```env
+WORKFLOWS_ENFORCE_STEP_ORDER=false
+```
+
+If your app caches config, run `php artisan config:cache` again. If it caches routes, run `php artisan route:cache` again so step routes include the check.
+
 ### Guest state has a new key and moves to the user on login
 
 Guest state was keyed by the session ID, so it was lost when the session was regenerated or the guest logged in. Guests now get a random `guest-<uuid>` key kept in their session, and their state moves to their user ID when they log in through the default auth guard. See [Whose State Is Used](STATE_MANAGEMENT.md#whose-state-is-used).

@@ -135,6 +135,8 @@ livewire-workflows/
 │   ├── Http/Controllers/               # HTTP Controllers
 │   │   └── WorkflowEntryController.php
 │   │   └── WorkflowResumeController.php
+│   ├── Http/Middleware/                # HTTP Middleware
+│   │   └── EnforceStepOrder.php       # Redirects to the first unfinished earlier step
 │   ├── Livewire/Concerns/             # Livewire Traits
 │   │   └── InteractsWithWorkflows.php
 │   ├── Registrar/                      # DSL Implementation
@@ -843,7 +845,7 @@ Builders are stored as "pending" and finalized lazily:
 - Route paths: `{entryPath}/{step-key}`
 - Session keys: `workflows.{flow}.{userKey}.{suffix}`
 - Database table: `workflow_states` (fixed)
-- Middleware: `['web']` (configurable)
+- Middleware: `['web']` (configurable), followed by `EnforceStepOrder` on step routes
 
 ---
 
@@ -1099,6 +1101,9 @@ return [
 
     // Middleware applied to all workflow routes
     'middleware' => ['web'],
+
+    // Redirect a step URL to the first unfinished earlier step
+    'enforce_step_order' => env('WORKFLOWS_ENFORCE_STEP_ORDER', true),
 
     'resume' => [
         'default_expires_minutes' => env('WORKFLOWS_RESUME_EXPIRES', 1440),

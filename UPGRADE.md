@@ -6,6 +6,18 @@
 
 Every Laravel 11 release has open security advisories, and current Composer versions refuse to install it by default. Upgrade your application to Laravel 12 or 13 before updating this package.
 
+### Guest state has a new key and moves to the user on login
+
+Guest state was keyed by the session ID, so it was lost when the session was regenerated or the guest logged in. Guests now get a random `guest-<uuid>` key kept in their session, and their state moves to their user ID when they log in through the default auth guard. See [Whose State Is Used](STATE_MANAGEMENT.md#whose-state-is-used).
+
+You do not need to migrate anything. State held under a guest's session ID moves to the new key the next time they use a workflow. A guest whose first request after the update is the login itself cannot be matched, because Laravel has already replaced the session ID.
+
+Check your application if it:
+
+- **Reads `userKey` from workflow events.** For guests, the value is now `guest-<uuid>` instead of the session ID. State read directly from the repository with `session()->getId()` must use `workflowState($flow)->forRequest($request)->getUserKey()` instead.
+- **Sends resume links to guests.** Links made with a guest's session ID, or opened after the guest logs in, no longer find that guest's step.
+- **Moves guest state on login itself.** Remove that code, or run it before login.
+
 ---
 
 ## Upgrading to v1.0.0

@@ -9,6 +9,7 @@ use Pixelworxio\LivewireWorkflows\Attributes\WorkflowName;
 use Pixelworxio\LivewireWorkflows\Attributes\WorkflowState;
 use Pixelworxio\LivewireWorkflows\Attributes\WorkflowStep;
 use Pixelworxio\LivewireWorkflows\Contracts\WorkflowStateRepository;
+use Pixelworxio\LivewireWorkflows\Support\UserKeyResolver;
 use ReflectionClass;
 use ReflectionProperty;
 
@@ -385,27 +386,7 @@ trait InteractsWithWorkflows
 
     protected function getUserKey(): string|int
     {
-        $request = request();
-
-        if ($request->user()) {
-            return $request->user()->getAuthIdentifier();
-        }
-
-        // Check if session is available
-        if ($request->hasSession()) {
-            // Try to get user key from existing workflow session data
-            if ($this->workflowName) {
-                $session_workflow = $request->session()->get('workflows.'.$this->workflowName);
-
-                if ($session_workflow) {
-                    return array_key_first($session_workflow);
-                }
-            }
-
-            return $request->session()->getId();
-        }
-
-        return 'guest-'.md5($request->ip().($request->userAgent() ?? 'unknown'));
+        return app(UserKeyResolver::class)->resolve(request());
     }
 
     /**

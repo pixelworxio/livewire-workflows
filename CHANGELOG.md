@@ -40,35 +40,6 @@ No database migration is needed.
 
 **Full Changelog**: https://github.com/pixelworxio/livewire-workflows/compare/1.0.0...2.0.0
 
-## \[Unreleased\]
-
-### Changed
-
-- **Step order is now enforced on step URLs**: opening a later step directly redirects to the first unfinished earlier step, keeping route parameters. This changes default behaviour. Set `WORKFLOWS_ENFORCE_STEP_ORDER=false` to opt out. See [UPGRADE.md](UPGRADE.md).
-- State of workflows with route parameters is stored under `{flow}#{hash}` instead of the plain workflow name. This affects code that reads `workflow_states` or calls the repository directly. See [UPGRADE.md](UPGRADE.md).
-
-### Removed
-
-- **Laravel 11 support**: every Laravel 11 release has open security advisories, and current Composer versions refuse to install it by default. Laravel 12 or 13 is now required.
-
-### Fixed
-
-- **Back navigation with `historyMode('stack')`**: repeated `back()` calls now walk to the first step instead of bouncing between two steps. Returning to a step already in the history unwinds to it, and refreshing the entry route no longer adds duplicates. Histories stored by 1.0.0 need no migration.
-- **Guest progress is kept through session regeneration and login**: guests now have a random key kept in their session instead of the session ID, and their workflow state moves to their account when they log in. State the user already has is never overwritten. Guests who are part-way through a workflow keep their progress.
-- **Guest resume links restore saved state**: opening one in another browser copies the guest's step, history, metadata and state to the visitor, unless they already have saved data. Progress on the two devices is separate from then on.
-- Resume links return 404 instead of 500 when the workflow's required route parameters are not known.
-- **Workflows with route parameters can run in parallel**: each set of parameters keeps its own step, history, metadata and state, and the URL decides which one a request uses. Before, a user on `/u/BBB/checkout` could be redirected to `/u/AAA/checkout`, and both shared their saved data. In-progress state from 1.0.0 is kept.
-- An optional route parameter such as `{coupon?}` is no longer dropped during navigation.
-
-### Added
-
-- `resumeUrlFor()` accepts `routeParameters` to choose the run a link opens. The default is the most recent run, and a link always opens the run it was made for.
-
-### Changed
-
-- For guests, `userKey` in workflow events is now `guest-<uuid>` instead of the session ID. See [UPGRADE.md](UPGRADE.md).
-- Anyone holding a guest resume link can now read that guest's saved state until the link expires. See [UPGRADE.md](UPGRADE.md).
-
 ## 1.0.0 - 2026-08-14
 
 ### What's Changed

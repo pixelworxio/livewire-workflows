@@ -122,6 +122,11 @@ class WorkflowRuns
      */
     public function open(string $flow, string|int $userKey, array $parameters): void
     {
+        // The usual case: nothing but the list of runs, so skip the other reads.
+        if (array_keys($this->repository->getAllState($flow, $userKey)) === [self::RUNS]) {
+            return;
+        }
+
         $runs = $this->all($flow, $userKey);
         $unassigned = $this->repository->getAllState($flow, $userKey);
         unset($unassigned[self::RUNS]);

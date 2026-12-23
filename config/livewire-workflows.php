@@ -46,6 +46,17 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Enforce Step Order
+    |--------------------------------------------------------------------------
+    |
+    | Redirect a step URL to the first unfinished earlier step, so users cannot
+    | jump ahead. Set to false to let every step URL load directly.
+    |
+    */
+    'enforce_step_order' => env('WORKFLOWS_ENFORCE_STEP_ORDER', true),
+
+    /*
+    |--------------------------------------------------------------------------
     | Resume Links
     |--------------------------------------------------------------------------
     |

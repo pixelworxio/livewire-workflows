@@ -8,6 +8,11 @@ All notable changes to `livewire-workflows` will be documented in this file.
 
 - `php artisan workflows:prune` permanently deletes workflow state that has not been saved for 30 days, or the number set with `WORKFLOWS_PRUNE_DAYS` or `--days=`. It works with the Eloquent repository and runs only when you run or schedule it.
 
+### Changed
+
+- An invalid workflow definition, such as one with a component or guard class that does not exist, is no longer ignored. It throws in the `testing` environment and on web requests in `local`. Elsewhere, including `local` console commands, it is logged and skipped. See the [upgrade guide](https://github.com/pixelworxio/livewire-workflows/blob/main/UPGRADE.md).
+- `workflows:audit` reports skipped workflows and fails, and `workflows:scan` lists them.
+
 ### Removed
 
 - The unused `spatie/laravel-package-tools` and `illuminate/pipeline` requirements. If your app uses Spatie's package without requiring it, add it to your own `composer.json`.
@@ -15,6 +20,7 @@ All notable changes to `livewire-workflows` will be documented in this file.
 
 ### Fixed
 
+- A mistake in one workflow no longer returns a silent 404, and in production no longer stops the other workflows from being registered.
 - A step component that relies on route detection keeps its workflow name and step key on Livewire update requests, so `continue()`, `back()` and `#[WorkflowState]` saving work there. The detection uses the page the component was rendered on.
 - Components with `#[WorkflowName]` or a `$workflowName` property now get the step key from that page too, so `back()` works without arguments.
 

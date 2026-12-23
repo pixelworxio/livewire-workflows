@@ -34,6 +34,11 @@ class WorkflowsScanCommand extends Command
         }
 
         $this->newLine();
+
+        foreach ($registrar->invalid() as $flow => $e) {
+            $this->line("<fg=red>✗</> Workflow '{$flow}' is invalid: {$e->getMessage()}");
+        }
+
         $this->displayWorkflowMap($workflows);
 
         return self::SUCCESS;

@@ -1,5 +1,13 @@
 # Upgrade Guide
 
+## Upgrading from v2.0.0
+
+### Invalid workflows are reported
+
+A workflow that could not be built used to be left out without any message, so its URLs returned 404. It now throws an `InvalidWorkflowConfigurationException` in the `testing` environment and on web requests in `local`, and is logged as an error and skipped everywhere else.
+
+Run `php artisan workflows:audit` locally to find invalid definitions before your tests or pages fail. A workflow without `finishesAt()` is still treated as unfinished and is not reported.
+
 ## Upgrading from v1.0.0
 
 ### Laravel 11 is no longer supported

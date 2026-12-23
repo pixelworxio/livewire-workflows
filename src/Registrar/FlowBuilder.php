@@ -25,6 +25,9 @@ class FlowBuilder
 
     protected bool $isBuilt = false;
 
+    /** The first definition error, kept until build() where it is not thrown at once. */
+    protected ?\Throwable $failure = null;
+
     public function __construct(
         protected string $flow,
         protected WorkflowRegistrar $registrar
@@ -44,9 +47,9 @@ class FlowBuilder
 
         // Eager validation: if entryName is not set, fail immediately
         if ($this->entryName === null) {
-            throw new InvalidWorkflowConfigurationException(
+            $this->reject(new InvalidWorkflowConfigurationException(
                 "Workflow '{$this->flow}' must define an entry route using entersAt()."
-            );
+            ));
         }
 
         return $this;
@@ -55,9 +58,9 @@ class FlowBuilder
     public function historyMode(string $mode): static
     {
         if (! in_array($mode, ['none', 'stack'])) {
-            throw new InvalidWorkflowConfigurationException(
+            $this->reject(new InvalidWorkflowConfigurationException(
                 "History mode must be 'none' or 'stack', '{$mode}' given."
-            );
+            ));
         }
 
         $this->historyMode = $mode;
@@ -80,8 +83,12 @@ class FlowBuilder
     public function step(string $key): StepBuilder
     {
         if ($this->currentStep !== null) {
-            $stepDef = $this->currentStep->build();
-            $this->steps[$stepDef->key] = $stepDef;
+            try {
+                $stepDef = $this->currentStep->build();
+                $this->steps[$stepDef->key] = $stepDef;
+            } catch (\Throwable $e) {
+                $this->reject($e);
+            }
         }
 
         $this->currentStep = new StepBuilder($key, $this->flow, $this);
@@ -93,6 +100,10 @@ class FlowBuilder
     {
         if ($this->isBuilt) {
             return $this->registrar->get($this->flow);
+        }
+
+        if ($this->failure !== null) {
+            throw $this->failure;
         }
 
         if ($this->currentStep !== null) {
@@ -129,13 +140,32 @@ class FlowBuilder
         return $workflow;
     }
 
+    /** Whether the definition is still waiting for finishesAt() and has no errors so far. */
+    public function isIncomplete(): bool
+    {
+        return $this->finishRoute === null && $this->failure === null;
+    }
+
+    /**
+     * Report an error found while the definition is being written. Throwing here would
+     * stop the rest of routes/workflows.php, so where errors are logged it waits for build().
+     */
+    protected function reject(\Throwable $e): void
+    {
+        if ($this->registrar->throwsOnInvalid()) {
+            throw $this->registrar->invalidException($this->flow, $e);
+        }
+
+        $this->failure ??= $e;
+    }
+
     public function __destruct()
     {
         if (! $this->isBuilt && $this->finishRoute !== null) {
             try {
                 $this->build();
             } catch (\Throwable $e) {
-                // Suppress in destructor
+                // The registrar reports invalid workflows. Throwing from a destructor is not safe.
             }
         }
     }

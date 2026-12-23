@@ -257,6 +257,32 @@ class WorkflowRuns
     }
 
     /**
+     * Get the current route or, in a Livewire update, the route of the component's page.
+     */
+    public function route(Request $request): ?Route
+    {
+        $original = $request->attributes->get(self::ORIGINAL_ROUTE);
+
+        if ($original === null) {
+            return $request->route();
+        }
+
+        if (is_array($original)) {
+            $url = $request->getSchemeAndHttpHost().'/'.ltrim($original['path'] ?? '', '/');
+
+            try {
+                $original = $this->router->getRoutes()->match(Request::create($url, $original['method'] ?? 'GET'));
+            } catch (HttpException) {
+                $original = false;
+            }
+
+            $request->attributes->set(self::ORIGINAL_ROUTE, $original);
+        }
+
+        return $original ?: null;
+    }
+
+    /**
      * Get the parameters of the user's runs, least recent first.
      *
      * Up to v1.0.0 the plain key held a single run, which moves to its own key here.
@@ -338,32 +364,6 @@ class WorkflowRuns
         return count($parameters ?? []) === count($workflow->routeParameters) || in_array($route->getName(), $ownRoutes, true)
             ? $parameters
             : null;
-    }
-
-    /**
-     * Get the current route or, in a Livewire update, the route of the component's page.
-     */
-    protected function route(Request $request): ?Route
-    {
-        $original = $request->attributes->get(self::ORIGINAL_ROUTE);
-
-        if ($original === null) {
-            return $request->route();
-        }
-
-        if (is_array($original)) {
-            $url = $request->getSchemeAndHttpHost().'/'.ltrim($original['path'] ?? '', '/');
-
-            try {
-                $original = $this->router->getRoutes()->match(Request::create($url, $original['method'] ?? 'GET'));
-            } catch (HttpException) {
-                $original = false;
-            }
-
-            $request->attributes->set(self::ORIGINAL_ROUTE, $original);
-        }
-
-        return $original ?: null;
     }
 
     protected function withParameters(string $flow): ?WorkflowDefinition

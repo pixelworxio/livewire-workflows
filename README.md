@@ -312,6 +312,8 @@ class CheckoutShipping extends Component
 - ✅ Auto-detected during component boot
 - ✅ Falls back to route-based detection if not present
 
+Route-based detection reads the route of the page the component was rendered on, also during Livewire update requests. A name set with `setWorkflowName()` lasts for one request, so call it in `boot()`, not `mount()`.
+
 #### Persisting State
 
 Persist data across workflow steps with the `#[WorkflowState]` attribute:

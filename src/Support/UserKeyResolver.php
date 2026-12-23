@@ -65,6 +65,33 @@ class UserKeyResolver
         }
     }
 
+    /**
+     * Copy a guest's workflow state to a visitor who has no saved data of their own.
+     *
+     * The visitor never takes over the guest's key: whoever made the link could
+     * then read what the visitor enters.
+     */
+    public function copyGuestState(string $flow, string $guestKey, string|int $visitorKey): void
+    {
+        $repository = app(WorkflowStateRepository::class);
+        $visitorState = $repository->getAllState($flow, $visitorKey);
+        unset($visitorState['_route_parameters']);
+
+        // Viewing a step stores its untouched properties, so empty values are not saved data.
+        if (array_filter($visitorState, filled(...))) {
+            return;
+        }
+
+        $source = $this->read($flow, $guestKey);
+
+        if (! array_filter($source)) {
+            return;
+        }
+
+        $repository->clear($flow, $visitorKey);
+        $this->write($flow, $visitorKey, $source);
+    }
+
     protected function guestKey(Session $session): string
     {
         if ($guestKey = $session->get(self::SESSION_KEY)) {
@@ -117,21 +144,37 @@ class UserKeyResolver
      */
     protected function move(string $flow, string $from, string|int $to): void
     {
+        $source = $this->read($flow, $from);
+
+        if (! array_filter($source) || array_filter($this->read($flow, $to))) {
+            return;
+        }
+
+        $this->write($flow, $to, $source);
+        app(WorkflowStateRepository::class)->clear($flow, $from);
+    }
+
+    /**
+     * @return array{?string, array, array, array} Current step, history, metadata and state
+     */
+    protected function read(string $flow, string|int $key): array
+    {
         $repository = app(WorkflowStateRepository::class);
 
-        $read = fn (string|int $key): array => [
+        return [
             $repository->getCurrentStep($flow, $key),
             $repository->getHistory($flow, $key),
             $repository->getMetadata($flow, $key),
             $repository->getAllState($flow, $key),
         ];
+    }
 
-        $source = $read($from);
-
-        if (! array_filter($source) || array_filter($read($to))) {
-            return;
-        }
-
+    /**
+     * @param  array{?string, array, array, array}  $source  As returned by read()
+     */
+    protected function write(string $flow, string|int $to, array $source): void
+    {
+        $repository = app(WorkflowStateRepository::class);
         [$currentStep, $history, $metadata, $state] = $source;
 
         if ($currentStep !== null) {
@@ -149,7 +192,5 @@ class UserKeyResolver
         foreach ($state as $key => $value) {
             $repository->setState($flow, $to, (string) $key, $value);
         }
-
-        $repository->clear($flow, $from);
     }
 }

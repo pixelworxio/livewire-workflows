@@ -15,8 +15,19 @@ You do not need to migrate anything. State held under a guest's session ID moves
 Check your application if it:
 
 - **Reads `userKey` from workflow events.** For guests, the value is now `guest-<uuid>` instead of the session ID. State read directly from the repository with `session()->getId()` must use `workflowState($flow)->forRequest($request)->getUserKey()` instead.
-- **Sends resume links to guests.** Links made with a guest's session ID, or opened after the guest logs in, no longer find that guest's step.
+- **Sends resume links to guests.** Links made with a guest's session ID no longer find that guest's step. Make them with the guest's key instead. See the next section.
 - **Moves guest state on login itself.** Remove that code, or run it before login.
+
+### Guest resume links copy the guest's state
+
+A resume link for a guest key redirected to the right step, but the saved state did not load in another browser. Opening one now copies the guest's step, history, metadata and state to the visitor. See [Resume Links](README.md#resume-links).
+
+Check your application if it sends resume links:
+
+- **Progress on two devices diverges after a guest link is opened.** Neither device sees what is entered later on the other. A visitor who already has saved data for the workflow keeps it.
+- **Anyone holding a guest link can read that guest's saved state until the link expires.** Before, the link revealed only the step and route parameters. Choose the expiry accordingly.
+- **There is nothing to copy once the guest's state has moved to their account at login, or the guest has finished.** Such links continue the visitor's own progress, or start the workflow. The user who logged in can still resume through the link while signed in.
+- **Links return 404 instead of 500** when the workflow needs route parameters and none are stored.
 
 ---
 

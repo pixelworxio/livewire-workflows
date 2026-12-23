@@ -145,6 +145,27 @@ composer test
 ./vendor/bin/pest --coverage
 ```
 
+### Browser Tests
+
+`tests/Browser` runs workflows in headless Chromium, to cover what simulated requests cannot: clicks, Livewire's JavaScript, redirects, cookies and several tabs. `composer test` does not run them.
+
+They need PHP's `sockets` extension, which `composer install` also requires, and Node.js. Set them up once, and again when the Playwright version in `package.json` changes:
+
+```bash
+npm install
+npx playwright install chromium
+```
+
+Then run:
+
+```bash
+composer test:browser
+```
+
+Add `-- --headed` to watch the browser. A failed test saves a screenshot in `tests/Browser/Screenshots`.
+
+Playwright stays on 1.63.0: with 1.66.1, its server exits before the first test runs.
+
 ### Test Structure
 
 ```php

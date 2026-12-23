@@ -20,6 +20,7 @@ All notable changes to `livewire-workflows` will be documented in this file.
 
 ### Fixed
 
+- `workflows:scan` no longer crashes on a component with `#[WorkflowStep]` or on a `[Controller::class, 'method']` step. It no longer prints an order for attributed components; step order comes from the workflow definition.
 - A mistake in one workflow no longer returns a silent 404, and in production no longer stops the other workflows from being registered.
 - A step component that relies on route detection keeps its workflow name and step key on Livewire update requests, so `continue()`, `back()` and `#[WorkflowState]` saving work there. The detection uses the page the component was rendered on.
 - Components with `#[WorkflowName]` or a `$workflowName` property now get the step key from that page too, so `back()` works without arguments.
@@ -30,6 +31,7 @@ All notable changes to `livewire-workflows` will be documented in this file.
 - CI runs the tests on PHP 8.3, 8.4 and 8.5 with Laravel 12 and 13 and Livewire 3 and 4.
 - Tests and static analysis run on pull requests, including pull requests from forks. Pushes trigger them on `main` only.
 - The test suite uses the default `eloquent` state repository.
+- Browser tests run workflows in headless Chromium with Livewire 3 and 4, locally with `composer test:browser` and in their own CI job.
 
 ## 2.0.0 - 2026-12-23
 

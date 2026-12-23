@@ -29,7 +29,8 @@
         "phpstan/extension-installer": "^1.4",
         "phpstan/phpstan": "^2.0",
         "phpstan/phpstan-deprecation-rules": "^2.0",
-        "phpstan/phpstan-phpunit": "^2.0"
+        "phpstan/phpstan-phpunit": "^2.0",
+        "pestphp/pest-plugin-browser": "^4.0||^5.0"
     },
     "autoload": {
         "psr-4": {
@@ -52,7 +53,8 @@
         }
     },
     "scripts": {
-        "test": "vendor/bin/pest"
+        "test": "vendor/bin/pest",
+        "test:browser": "vendor/bin/pest tests/Browser"
     },
     "extra": {
         "laravel": {

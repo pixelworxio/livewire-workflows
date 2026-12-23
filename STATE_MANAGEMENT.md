@@ -207,6 +207,12 @@ A storage error during the move is reported through your exception handler and d
 
 Read the current key with `workflowState('onboarding')->forRequest($request)->getUserKey()`.
 
+### Guest Resume Links
+
+Opening a [resume link](README.md#resume-links) for a guest key copies that guest's current step, history, metadata and state to the visitor's own key. The two copies are separate from then on, so progress on two devices diverges after the link is opened. Encrypted values are copied as stored.
+
+Nothing is copied if the visitor already has saved data for the workflow. A visitor whose stored values are all `null`, empty strings or empty arrays has no saved data: their step, history and metadata are replaced by those of the link. A property with any other default value, including `false` or `0`, counts as saved data once its step has been viewed.
+
 ## State Repositories
 
 State persistence depends on your configured repository:

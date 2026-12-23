@@ -299,6 +299,8 @@ This approach addresses edge cases where:
 
 `UserKeyResolver` (`src/Support/UserKeyResolver.php`) is the only place that decides this. The engine, resolver, state manager and trait all delegate to it. It also listens for Laravel's `Login` event and moves the guest's state for each registered workflow to the user, unless the user already has state for that workflow.
 
+When a guest resume link is opened, `WorkflowResumeController` has it copy the guest's state to the visitor's own key, unless the visitor has saved data. The link's key is never adopted or shared, because its creator could then read what the visitor enters. State under user IDs is never copied.
+
 ### 7. Guard Contract (`src/Contracts/GuardContract.php`)
 
 **Purpose**: Interface for step guards

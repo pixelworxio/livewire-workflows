@@ -348,8 +348,9 @@ Generate signed URLs that drop users directly back into their current workflow s
 $url = workflow('onboarding')->resumeUrlFor(user: $user);
 $url = workflow('onboarding')->resumeUrlFor(user: $user, expiresInMinutes: 2880); // 48h
 
-// Guest / explicit key:
-$url = workflow('checkout')->resumeUrlFor(userKey: 'guest-abc123', expiresInMinutes: 60);
+// Guest:
+$guestKey = workflowState('checkout')->forRequest($request)->getUserKey();
+$url = workflow('checkout')->resumeUrlFor(userKey: $guestKey, expiresInMinutes: 60);
 ```
 
 **Requirements:**
@@ -358,7 +359,18 @@ $url = workflow('checkout')->resumeUrlFor(userKey: 'guest-abc123', expiresInMinu
 
 The generated URL is a signed route pointing to the user's current incomplete step. If no step has been recorded yet, the user is redirected to the workflow entry route. URLs expire after 24 hours by default (configurable via `WORKFLOWS_RESUME_EXPIRES` env variable). Tampered or expired URLs return 403.
 
-> **Security:** A signed resume URL proves that the URL is valid. It does not identify the person who opens it. Apply authentication and authorization that match your workflow before you use a resume link for private data.
+**Guest links** (keys starting with `guest-`) give the visitor their own copy of the guest's step, history, metadata and state:
+
+- Progress on the two devices diverges after the link is opened. Neither sees what is entered later on the other.
+- The original is left in place, so the link works again until it expires.
+- A visitor who already has saved data for the workflow keeps it, and nothing is copied. Opening the link a second time continues their own progress.
+- A signed-in visitor gets the copy under their user ID, by the same rules.
+
+**User ID links** redirect to that user's current step but never copy their state. The user must be signed in to see it.
+
+If the workflow's entry path has required parameters and none are stored, for example because the guest has since logged in or finished, the link returns 404.
+
+> **Security:** A signed resume URL proves that the URL is valid. It does not identify the person who opens it. Anyone holding a guest link can read that guest's saved state, including encrypted properties your steps display, until the link expires. A user ID link never gives its visitor the user's saved state, but the redirect URL contains the user's current step and route parameters. Apply authentication and authorization that match your workflow before you use a resume link for private data.
 
 ### Progress Tracking
 

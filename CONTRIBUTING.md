@@ -23,7 +23,7 @@ This project adheres to a code of conduct. By participating, you are expected to
 
 - PHP 8.2 or higher
 - Composer
-- Laravel 11 or 12
+- Laravel 12 or 13
 - Livewire 3 or 4
 
 ### Local Development Setup
@@ -254,7 +254,7 @@ A clear description of expected behavior.
 
 **Environment:**
 - PHP: 8.3.x
-- Laravel: 11.x.x
+- Laravel: 12.x.x
 - Livewire: 3.x.x
 - Package: 1.x.x
 

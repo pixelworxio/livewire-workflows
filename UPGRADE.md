@@ -1,5 +1,13 @@
 # Upgrade Guide
 
+## Upgrading from v1.0.0
+
+### Laravel 11 is no longer supported
+
+Every Laravel 11 release has open security advisories, and current Composer versions refuse to install it by default. Upgrade your application to Laravel 12 or 13 before updating this package.
+
+---
+
 ## Upgrading to v1.0.0
 
 ### Overview

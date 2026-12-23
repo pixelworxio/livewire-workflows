@@ -12,48 +12,17 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Str;
-use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use Pixelworxio\LivewireWorkflows\Contracts\WorkflowStateRepository;
 use Pixelworxio\LivewireWorkflows\Events\WorkflowAdvanced;
 use Pixelworxio\LivewireWorkflows\Facades\Workflow;
 use Pixelworxio\LivewireWorkflows\Registrar\WorkflowRegistrar;
 use Pixelworxio\LivewireWorkflows\Support\RouteRegistrar;
-use Pixelworxio\LivewireWorkflows\Support\WorkflowEngine;
-use Pixelworxio\LivewireWorkflows\Support\WorkflowResolver;
 use Tests\Support\TestComponentWithEncryption;
 use Tests\Support\TestStepOneComponent;
 use Tests\Support\TestStepOneGuard;
 use Tests\Support\TestStepTwoComponent;
 use Tests\Support\TestStepTwoGuard;
-
-/**
- * Send a request as a browser would: only the session cookie carries over,
- * and nothing resolved for the previous request survives in memory.
- */
-function browse(string $uri): TestResponse
-{
-    app('session')->forgetDrivers();
-    app()->forgetInstance('session.store');
-    Auth::forgetGuards();
-
-    $response = test()->get($uri);
-    test()->withCookie(config('session.cookie'), session()->getId());
-
-    return $response;
-}
-
-/**
- * Switch to another browser, or a new one, and return the session ID of the one left behind.
- */
-function switchBrowser(?string $sessionId = null): string
-{
-    $previous = session()->getId();
-    test()->withCookie(config('session.cookie'), $sessionId ?? Str::random(40));
-
-    return $previous;
-}
 
 /**
  * Bring a guest to step two of the checkout with saved state, and return their key.
@@ -68,13 +37,12 @@ function guestAtStepTwo(): string
     return browse('/key')->getContent();
 }
 
-function useRepository(string $name): void
+/**
+ * Get the key that holds the checkout run of a shop.
+ */
+function checkoutRun(string $shop = 'acme'): string
 {
-    config()->set('livewire-workflows.repository', $name);
-
-    foreach ([WorkflowStateRepository::class, WorkflowEngine::class, WorkflowResolver::class] as $singleton) {
-        app()->forgetInstance($singleton);
-    }
+    return 'checkout#'.md5('shop='.$shop);
 }
 
 function stateFor(string|int $userKey, string $flow = 'checkout'): array
@@ -186,18 +154,19 @@ test('login moves step, history, metadata, route parameters and state to the use
     browse('/shop/acme/checkout');
     browse('/put/Ada');
     $guestKey = browse('/key')->getContent();
-    app(WorkflowStateRepository::class)->setMetadata('checkout', $guestKey, ['source' => 'ad']);
+    app(WorkflowStateRepository::class)->setMetadata(checkoutRun(), $guestKey, ['source' => 'ad']);
     session()->save();
 
     browse('/login/1');
     $store = app(WorkflowStateRepository::class);
 
-    expect($store->getCurrentStep('checkout', 1))->toBe('step-one')
-        ->and($store->getHistory('checkout', 1))->toBe(['step-one'])
-        ->and($store->getMetadata('checkout', 1))->toBe(['source' => 'ad'])
-        ->and(stateFor(1))->toBe(['_route_parameters' => ['shop' => 'acme'], 'name' => 'Ada'])
+    expect($store->getCurrentStep(checkoutRun(), 1))->toBe('step-one')
+        ->and($store->getHistory(checkoutRun(), 1))->toBe(['step-one'])
+        ->and($store->getMetadata(checkoutRun(), 1))->toBe(['source' => 'ad'])
+        ->and(stateFor(1, checkoutRun()))->toBe(['_route_parameters' => ['shop' => 'acme'], 'name' => 'Ada'])
         ->and(stateFor($guestKey))->toBe([])
-        ->and($store->getCurrentStep('checkout', $guestKey))->toBeNull();
+        ->and(stateFor($guestKey, checkoutRun()))->toBe([])
+        ->and($store->getCurrentStep(checkoutRun(), $guestKey))->toBeNull();
     browse('/state')->assertJsonFragment(['name' => 'Ada']);
 })->with('repositories');
 
@@ -324,8 +293,8 @@ test('a guest resume link gives a new browser its own copy of step and state', f
     useRepository('eloquent');
     $store = app(WorkflowStateRepository::class);
     $linkKey = guestAtStepTwo();
-    $store->setMetadata('checkout', $linkKey, ['source' => 'ad']);
-    $state = stateFor($linkKey);
+    $store->setMetadata(checkoutRun(), $linkKey, ['source' => 'ad']);
+    $state = stateFor($linkKey, checkoutRun());
 
     switchBrowser();
     browse(workflow('checkout')->resumeUrlFor(userKey: $linkKey))->assertRedirect('/shop/acme/checkout/step-two');
@@ -334,10 +303,10 @@ test('a guest resume link gives a new browser its own copy of step and state', f
     expect($ownKey)->not->toBe($linkKey)->toStartWith('guest-');
 
     foreach ([$ownKey, $linkKey] as $key) {
-        expect($store->getCurrentStep('checkout', $key))->toBe('step-two')
-            ->and($store->getHistory('checkout', $key))->toBe(['step-one', 'step-two'])
-            ->and($store->getMetadata('checkout', $key))->toBe(['source' => 'ad'])
-            ->and(stateFor($key))->toBe($state);
+        expect($store->getCurrentStep(checkoutRun(), $key))->toBe('step-two')
+            ->and($store->getHistory(checkoutRun(), $key))->toBe(['step-one', 'step-two'])
+            ->and($store->getMetadata(checkoutRun(), $key))->toBe(['source' => 'ad'])
+            ->and(stateFor($key, checkoutRun()))->toBe($state);
     }
 });
 
@@ -376,7 +345,7 @@ test('neither browser sees what the other enters after the link is opened', func
 test('opening the link again keeps newer progress', function () {
     useRepository('eloquent');
     $linkKey = guestAtStepTwo();
-    app(WorkflowStateRepository::class)->setCurrentStep('checkout', $linkKey, 'step-one');
+    app(WorkflowStateRepository::class)->setCurrentStep(checkoutRun(), $linkKey, 'step-one');
     $url = workflow('checkout')->resumeUrlFor(userKey: $linkKey);
 
     switchBrowser();
@@ -394,12 +363,12 @@ test('a visitor who has entered no data gets the state of the link', function ()
     TestStepOneGuard::$shouldPass = false;
 
     switchBrowser();
-    browse('/shop/other/checkout')->assertRedirect('/shop/other/checkout/step-one');
+    browse('/shop/acme/checkout')->assertRedirect('/shop/acme/checkout/step-one');
     browse(workflow('checkout')->resumeUrlFor(userKey: $linkKey))->assertRedirect('/shop/acme/checkout/step-two');
 
     $ownKey = browse('/key')->getContent();
-    expect(stateFor($ownKey))->toBe(stateFor($linkKey))
-        ->and(app(WorkflowStateRepository::class)->getHistory('checkout', $ownKey))->toBe(['step-one', 'step-two']);
+    expect(stateFor($ownKey, checkoutRun()))->toBe(stateFor($linkKey, checkoutRun()))
+        ->and(app(WorkflowStateRepository::class)->getHistory(checkoutRun(), $ownKey))->toBe(['step-one', 'step-two']);
 });
 
 test('empty properties stored by viewing a step do not count as saved data', function () {
@@ -418,22 +387,22 @@ test('empty properties stored by viewing a step do not count as saved data', fun
 test('a signed-in visitor gets a copy unless they have saved data', function (bool $hasData) {
     useRepository('eloquent');
     $linkKey = guestAtStepTwo();
-    $linkState = stateFor($linkKey);
+    $linkState = stateFor($linkKey, checkoutRun());
     TestStepOneGuard::$shouldPass = false;
 
     switchBrowser();
     browse('/login/1');
 
     if ($hasData) {
-        browse('/shop/own/checkout');
+        browse('/shop/acme/checkout');
         browse('/put/Existing');
     }
 
     browse(workflow('checkout')->resumeUrlFor(userKey: $linkKey))
-        ->assertRedirect($hasData ? '/shop/own/checkout/step-one' : '/shop/acme/checkout/step-two');
+        ->assertRedirect($hasData ? '/shop/acme/checkout/step-one' : '/shop/acme/checkout/step-two');
 
-    expect(stateFor(1)['name'])->toBe($hasData ? 'Existing' : 'Ada')
-        ->and(stateFor($linkKey))->toBe($linkState);
+    expect(stateFor(1, checkoutRun())['name'])->toBe($hasData ? 'Existing' : 'Ada')
+        ->and(stateFor($linkKey, checkoutRun()))->toBe($linkState);
 })->with([false, true]);
 
 test('a user ID link never copies that user\'s state', function (bool $signedIn) {
@@ -450,18 +419,18 @@ test('a user ID link never copies that user\'s state', function (bool $signedIn)
     browse(workflow('checkout')->resumeUrlFor(userKey: 1))->assertRedirect('/shop/acme/checkout/step-two');
 
     browse('/state')->assertExactJson([]);
-    expect(stateFor(1))->toHaveKey('name', 'Ada');
+    expect(stateFor(1, checkoutRun()))->toHaveKey('name', 'Ada');
 })->with([false, true]);
 
 test('a guest who opens their own link keeps their state', function () {
     useRepository('eloquent');
     $linkKey = guestAtStepTwo();
-    $state = stateFor($linkKey);
+    $state = stateFor($linkKey, checkoutRun());
 
     browse(workflow('checkout')->resumeUrlFor(userKey: $linkKey))->assertRedirect('/shop/acme/checkout/step-two');
 
     expect(browse('/key')->getContent())->toBe($linkKey)
-        ->and(stateFor($linkKey))->toBe($state);
+        ->and(stateFor($linkKey, checkoutRun()))->toBe($state);
 });
 
 test('a tampered or expired guest link is refused and copies nothing', function () {

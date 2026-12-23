@@ -7,6 +7,7 @@ namespace Pixelworxio\LivewireWorkflows\Support;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Exceptions\UrlGenerationException;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\URL;
 use Pixelworxio\LivewireWorkflows\Contracts\WorkflowStateRepository;
@@ -101,14 +102,18 @@ class WorkflowResolver
      * Requires the Eloquent state repository. Throws a RuntimeException if
      * the session or null repository is configured.
      *
+     * @param  array<string, mixed>|null  $routeParameters  The run to resume; defaults to the most recent one
+     *
      * @throws \RuntimeException if not using EloquentWorkflowStateRepository
      * @throws \InvalidArgumentException if neither $user nor $userKey is provided
+     * @throws UrlGenerationException if a required route parameter is missing
      */
     public function resumeUrlFor(
         string $flow,
         ?Authenticatable $user = null,
         string|int|null $userKey = null,
         ?int $expiresInMinutes = null,
+        ?array $routeParameters = null,
     ): string {
         if (! $this->stateRepository instanceof EloquentWorkflowStateRepository) {
             throw new \RuntimeException(
@@ -124,12 +129,22 @@ class WorkflowResolver
             );
         }
 
+        $runs = app(WorkflowRuns::class);
+        $run = $routeParameters === null
+            ? $runs->latest($flow, $resolvedKey)
+            : $runs->normalize($flow, $routeParameters);
+
+        if ($routeParameters !== null && $run !== null) {
+            // Fail here, not when the link is opened.
+            route($this->registrar->get($flow)->entryRouteName, $run);
+        }
+
         $expiresInMinutes ??= (int) config('livewire-workflows.resume.default_expires_minutes', 1440);
 
         return URL::temporarySignedRoute(
             'workflows.resume',
             now()->addMinutes($expiresInMinutes),
-            ['flow' => $flow, 'userKey' => (string) $resolvedKey],
+            ['flow' => $flow, 'userKey' => (string) $resolvedKey, 'run' => $run === null ? null : json_encode($run)],
         );
     }
 
@@ -144,41 +159,13 @@ class WorkflowResolver
     }
 
     /**
-     * Extract route parameters from the current request.
+     * Get the route parameters of the run the current request belongs to.
      *
-     * Filters the route parameters to only include those defined in the workflow.
-     *
-     * @return array<string, mixed>
+     * @return array<string, string>
      */
     protected function extractRouteParameters(Request $request, WorkflowDefinition $workflow): array
     {
-        if (! $workflow->hasRouteParameters()) {
-            return [];
-        }
-
-        // First, try to get stored parameters from workflow state
-        $storedParameters = $this->getStoredRouteParameters($request, $workflow);
-        if (! empty($storedParameters)) {
-            return $storedParameters;
-        }
-
-        // Fall back to extracting from current route
-        $currentRoute = $request->route();
-        if (! $currentRoute) {
-            return [];
-        }
-
-        $allParameters = $currentRoute->parameters();
-        $workflowParameters = [];
-
-        // Only include parameters that are defined in the workflow
-        foreach ($workflow->routeParameters as $paramName) {
-            if (array_key_exists($paramName, $allParameters)) {
-                $workflowParameters[$paramName] = $allParameters[$paramName];
-            }
-        }
-
-        return $workflowParameters;
+        return app(WorkflowRuns::class)->current($workflow->flow, $request, $this->getUserKey($request, $workflow)) ?? [];
     }
 
     /**
@@ -189,20 +176,8 @@ class WorkflowResolver
     protected function storeRouteParameters(string $flow, Request $request, WorkflowDefinition $workflow, array $parameters): void
     {
         $userKey = $this->getUserKey($request, $workflow);
-        $this->stateRepository->setState($flow, $userKey, '_route_parameters', $parameters);
-    }
-
-    /**
-     * Get stored route parameters from workflow state.
-     *
-     * @return array<string, mixed>
-     */
-    protected function getStoredRouteParameters(Request $request, WorkflowDefinition $workflow): array
-    {
-        $userKey = $this->getUserKey($request, $workflow);
-        $parameters = $this->stateRepository->getState($workflow->flow, $userKey, '_route_parameters');
-
-        return is_array($parameters) ? $parameters : [];
+        $runKey = app(WorkflowRuns::class)->keyForWriting($flow, $request, $userKey);
+        $this->stateRepository->setState($runKey, $userKey, '_route_parameters', $parameters);
     }
 
     /**

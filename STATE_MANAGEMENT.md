@@ -193,6 +193,24 @@ $repository = app(WorkflowStateRepository::class);
 $repository->clearState('onboarding', $userKey);
 ```
 
+For a workflow with route parameters, use `workflowState('user-checkout')->forRequest($request)->clear()` or `$this->clearWorkflowState()`, which find the right [run](#runs).
+
+## Runs
+
+In a workflow whose entry path has route parameters, such as `/user/{user}/checkout/{product}`, each set of parameters is a separate run with its own current step, history, metadata and state. A workflow without route parameters has one run per user.
+
+The run is found in this order:
+
+1. The URL, on the workflow's own routes and on any route that has all of the workflow's parameters. Values are compared as they appear in the URL, so `{product:slug}` uses the slug. In a Livewire update, the URL is that of the page the component was loaded on.
+2. The run the user worked on last, when the URL does not identify one. A controller that saves state should therefore have the workflow's parameters in its route if users can have several runs.
+3. If the user has no runs yet, state is kept aside and goes to the first run they start.
+
+### Storage
+
+Each run is stored under the workflow name `{flow}#{hash}`, for example `user-checkout#5d41402abc4b2a76b9719d911017c592`. The plain workflow name holds a `_runs` list of the user's unfinished runs, and is removed with the last of them. The package manages this list. Do not change it.
+
+Events always carry the plain workflow name. Workflows without route parameters are stored under the plain name.
+
 ## Whose State Is Used
 
 State belongs to a workflow and a user key. The key is the first of these that applies:
@@ -201,7 +219,7 @@ State belongs to a workflow and a user key. The key is the first of these that a
 2. A random `guest-<uuid>` key kept in the session, so guest progress survives session regeneration
 3. A fingerprint of the IP address and user agent, for requests without a session
 
-When a guest logs in through your default auth guard, their current step, history, metadata and state move to their user ID for every registered workflow. If the user already has state for a workflow, the user's state is kept. The guest's state is left in storage, but that session can no longer reach it.
+When a guest logs in through your default auth guard, their current step, history, metadata and state move to their user ID for every registered workflow and each of its [runs](#runs). If the user already has state for a run, the user's state is kept. The guest's state is left in storage, but that session can no longer reach it.
 
 A storage error during the move is reported through your exception handler and does not stop the login.
 
@@ -209,9 +227,9 @@ Read the current key with `workflowState('onboarding')->forRequest($request)->ge
 
 ### Guest Resume Links
 
-Opening a [resume link](README.md#resume-links) for a guest key copies that guest's current step, history, metadata and state to the visitor's own key. The two copies are separate from then on, so progress on two devices diverges after the link is opened. Encrypted values are copied as stored.
+Opening a [resume link](README.md#resume-links) for a guest key copies that guest's current step, history, metadata and state for the linked [run](#runs) to the visitor's own key. The guest's other runs are not copied. The two copies are separate from then on, so progress on two devices diverges after the link is opened. Encrypted values are copied as stored.
 
-Nothing is copied if the visitor already has saved data for the workflow. A visitor whose stored values are all `null`, empty strings or empty arrays has no saved data: their step, history and metadata are replaced by those of the link. A property with any other default value, including `false` or `0`, counts as saved data once its step has been viewed.
+Nothing is copied if the visitor already has saved data for the same run. A visitor whose stored values are all `null`, empty strings or empty arrays has no saved data: their step, history and metadata are replaced by those of the link. A property with any other default value, including `false` or `0`, counts as saved data once its step has been viewed.
 
 ## State Repositories
 

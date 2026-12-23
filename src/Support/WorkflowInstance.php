@@ -58,6 +58,8 @@ class WorkflowInstance
      *
      * Requires the Eloquent state repository.
      *
+     * @param  array<string, mixed>|null  $routeParameters  The run to resume; defaults to the most recent one
+     *
      * @throws \RuntimeException if not using EloquentWorkflowStateRepository
      * @throws \InvalidArgumentException if neither $user nor $userKey is provided
      */
@@ -65,7 +67,8 @@ class WorkflowInstance
         ?Authenticatable $user = null,
         string|int|null $userKey = null,
         ?int $expiresInMinutes = null,
+        ?array $routeParameters = null,
     ): string {
-        return $this->resolver->resumeUrlFor($this->flow, $user, $userKey, $expiresInMinutes);
+        return $this->resolver->resumeUrlFor($this->flow, $user, $userKey, $expiresInMinutes, $routeParameters);
     }
 }

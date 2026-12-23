@@ -10,6 +10,7 @@ use Pixelworxio\LivewireWorkflows\Attributes\WorkflowState;
 use Pixelworxio\LivewireWorkflows\Attributes\WorkflowStep;
 use Pixelworxio\LivewireWorkflows\Contracts\WorkflowStateRepository;
 use Pixelworxio\LivewireWorkflows\Support\UserKeyResolver;
+use Pixelworxio\LivewireWorkflows\Support\WorkflowRuns;
 use ReflectionClass;
 use ReflectionProperty;
 
@@ -223,6 +224,7 @@ trait InteractsWithWorkflows
 
         $repository = app(WorkflowStateRepository::class);
         $userKey = $this->getUserKey();
+        $runKey = $this->getWorkflowRunKey();
         $reflection = new ReflectionClass($this);
 
         foreach ($reflection->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
@@ -235,8 +237,8 @@ trait InteractsWithWorkflows
             $attribute = $attributes[0]->newInstance();
             $stateKey = $this->getStateKey($property, $attribute);
 
-            if ($repository->hasState($this->workflowName, $userKey, $stateKey)) {
-                $value = $repository->getState($this->workflowName, $userKey, $stateKey);
+            if ($repository->hasState($runKey, $userKey, $stateKey)) {
+                $value = $repository->getState($runKey, $userKey, $stateKey);
 
                 if ($attribute->encrypt && $value !== null) {
                     $value = Crypt::decrypt($value);
@@ -272,7 +274,7 @@ trait InteractsWithWorkflows
                 $value = Crypt::encrypt($value);
             }
 
-            $repository->setState($this->workflowName, $userKey, $stateKey, $value);
+            $repository->setState($runKey ??= $this->getWorkflowRunKey(forWriting: true), $userKey, $stateKey, $value);
         }
 
         // Clear dirty tracking after full sync
@@ -299,7 +301,7 @@ trait InteractsWithWorkflows
             $value = Crypt::encrypt($value);
         }
 
-        $repository->setState($this->workflowName, $userKey, $stateKey, $value);
+        $repository->setState($this->getWorkflowRunKey(forWriting: true), $userKey, $stateKey, $value);
     }
 
     protected function getWorkflowState(string $key, mixed $default = null): mixed
@@ -310,7 +312,7 @@ trait InteractsWithWorkflows
 
         $repository = app(WorkflowStateRepository::class);
         $userKey = $this->getUserKey();
-        $value = $repository->getState($this->workflowName, $userKey, $key);
+        $value = $repository->getState($this->getWorkflowRunKey(), $userKey, $key);
 
         return $value ?? $default;
     }
@@ -323,7 +325,7 @@ trait InteractsWithWorkflows
 
         $repository = app(WorkflowStateRepository::class);
         $userKey = $this->getUserKey();
-        $repository->setState($this->workflowName, $userKey, $key, $value);
+        $repository->setState($this->getWorkflowRunKey(forWriting: true), $userKey, $key, $value);
     }
 
     protected function hasWorkflowState(string $key): bool
@@ -335,7 +337,7 @@ trait InteractsWithWorkflows
         $repository = app(WorkflowStateRepository::class);
         $userKey = $this->getUserKey();
 
-        return $repository->hasState($this->workflowName, $userKey, $key);
+        return $repository->hasState($this->getWorkflowRunKey(), $userKey, $key);
     }
 
     protected function forgetWorkflowState(string $key): void
@@ -346,7 +348,7 @@ trait InteractsWithWorkflows
 
         $repository = app(WorkflowStateRepository::class);
         $userKey = $this->getUserKey();
-        $repository->forgetState($this->workflowName, $userKey, $key);
+        $repository->forgetState($this->getWorkflowRunKey(), $userKey, $key);
     }
 
     protected function clearWorkflowState(?string $namespace = null): void
@@ -358,7 +360,7 @@ trait InteractsWithWorkflows
         $repository = app(WorkflowStateRepository::class);
         $userKey = $this->getUserKey();
 
-        $repository->clearState($this->workflowName, $userKey, $namespace);
+        $repository->clearState($this->getWorkflowRunKey(), $userKey, $namespace);
     }
 
     protected function allWorkflowState(): array
@@ -370,7 +372,7 @@ trait InteractsWithWorkflows
         $repository = app(WorkflowStateRepository::class);
         $userKey = $this->getUserKey();
 
-        return $repository->getAllState($this->workflowName, $userKey);
+        return $repository->getAllState($this->getWorkflowRunKey(), $userKey);
     }
 
     protected function getStateKey(ReflectionProperty $property, WorkflowState $attribute): string
@@ -390,48 +392,25 @@ trait InteractsWithWorkflows
     }
 
     /**
-     * Extract route parameters for the workflow from the current request.
+     * Get the repository key for the workflow run this component belongs to.
+     */
+    protected function getWorkflowRunKey(bool $forWriting = false): string
+    {
+        $runs = app(WorkflowRuns::class);
+
+        return $forWriting
+            ? $runs->keyForWriting($this->workflowName, request(), $this->getUserKey())
+            : $runs->key($this->workflowName, request(), $this->getUserKey());
+    }
+
+    /**
+     * Get the route parameters of the workflow run this component belongs to.
      *
      * @param  \Pixelworxio\LivewireWorkflows\Support\WorkflowDefinition  $workflow
-     * @return array<string, mixed>
+     * @return array<string, string>
      */
     protected function extractWorkflowRouteParameters($workflow): array
     {
-        if (! $workflow->hasRouteParameters()) {
-            return [];
-        }
-
-        $repository = app(WorkflowStateRepository::class);
-        $userKey = $this->getUserKey();
-
-        // First, try to get stored parameters from workflow state
-        $storedParameters = $repository->getState($workflow->flow, $userKey, '_route_parameters');
-        if (! empty($storedParameters) && is_array($storedParameters)) {
-            return $storedParameters;
-        }
-
-        $request = request();
-        $currentRoute = $request->route();
-
-        if (! $currentRoute) {
-            return [];
-        }
-
-        $allParameters = $currentRoute->parameters();
-        $workflowParameters = [];
-
-        // Only include parameters that are defined in the workflow
-        foreach ($workflow->routeParameters as $paramName) {
-            if (array_key_exists($paramName, $allParameters)) {
-                $workflowParameters[$paramName] = $allParameters[$paramName];
-            }
-        }
-
-        // Store parameters for future use if we found any
-        if (! empty($workflowParameters)) {
-            $repository->setState($workflow->flow, $userKey, '_route_parameters', $workflowParameters);
-        }
-
-        return $workflowParameters;
+        return app(WorkflowRuns::class)->current($workflow->flow, request(), $this->getUserKey()) ?? [];
     }
 }

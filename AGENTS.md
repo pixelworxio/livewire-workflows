@@ -154,6 +154,7 @@ livewire-workflows/
 │   │   ├── WorkflowEngine.php         # Core execution logic
 │   │   ├── WorkflowResolver.php       # High-level API
 │   │   ├── WorkflowInstance.php       # Fluent workflow interface
+│   │   ├── WorkflowRuns.php           # Runs per set of route parameters
 │   │   └── RouteRegistrar.php         # Auto-route registration
 │   ├── LivewireWorkflowsServiceProvider.php
 │   └── helpers.php                    # Global helper functions
@@ -299,9 +300,9 @@ This approach addresses edge cases where:
 2. Guest key kept in the session: `guest-{uuid}` (if session available)
 3. Guest fingerprint: `guest-{md5(IP + UserAgent)}`
 
-`UserKeyResolver` (`src/Support/UserKeyResolver.php`) is the only place that decides this. The engine, resolver, state manager and trait all delegate to it. It also listens for Laravel's `Login` event and moves the guest's state for each registered workflow to the user, unless the user already has state for that workflow.
+`UserKeyResolver` (`src/Support/UserKeyResolver.php`) is the only place that decides this. The engine, resolver, state manager and trait all delegate to it. It also listens for Laravel's `Login` event and moves the guest's state for each run of each registered workflow to the user, unless the user already has state for that run.
 
-When a guest resume link is opened, `WorkflowResumeController` has it copy the guest's state to the visitor's own key, unless the visitor has saved data. The link's key is never adopted or shared, because its creator could then read what the visitor enters. State under user IDs is never copied.
+When a guest resume link is opened, `WorkflowResumeController` has it copy the guest's state for the linked run to the visitor's own key, unless the visitor has saved data for that run. The link's key is never adopted or shared, because its creator could then read what the visitor enters. State under user IDs is never copied.
 
 ### 7. Guard Contract (`src/Contracts/GuardContract.php`)
 
@@ -347,6 +348,7 @@ When a guest resume link is opened, `WorkflowResumeController` has it copy the g
 - Database-backed (`workflow_states` table)
 - Production-ready with persistence
 - Unique constraint on `[workflow_name, user_key]`
+- `workflow_name` holds the run key (see State Scoping)
 
 #### NullStateRepository
 - No-op implementation for stateless workflows
@@ -577,8 +579,8 @@ Workflows support dynamic route parameters and route model binding:
 - `continue()` and `back()` methods preserve route parameters seamlessly
 - Supports Laravel's route model binding syntax: `{user:id}`, `{product:slug}`, etc.
 - `WorkflowDefinition::parseRouteParameters()` extracts parameter names using regex
-- `WorkflowResolver::extractRouteParameters()` filters current route parameters to only include workflow-defined parameters
-- `InteractsWithWorkflows::extractWorkflowRouteParameters()` provides the same functionality for Livewire components
+- `WorkflowRuns::current()` decides which run, and so which parameters, a request belongs to
+- `WorkflowResolver::extractRouteParameters()` and `InteractsWithWorkflows::extractWorkflowRouteParameters()` both delegate to it
 
 **Example with Model Binding**:
 ```php
@@ -761,9 +763,12 @@ class ProfileCompleteGuard implements GuardContract
 
 **State is scoped per**:
 - Workflow name
+- Run: the workflow's route parameters as they appear in the URL
 - User key (auth ID > session guest key > guest fingerprint)
 
 **No cross-workflow sharing** - by design for data isolation.
+
+`WorkflowRuns` (`src/Support/WorkflowRuns.php`) is the only place that decides the run. Never pass a plain flow name to the state repository: pass `key()` to read and `keyForWriting()` to write, which also lists the run as the most recent one. Flows without route parameters get their plain name back. Events always carry the plain name. In Livewire update requests, the run comes from the page path in the component's checksummed snapshot, so clients cannot change it.
 
 ### 5. Auto-Route Registration
 
@@ -902,7 +907,7 @@ Builders are stored as "pending" and finalized lazily:
 dd(workflow('onboarding')->progressFor(request()));
 
 // Check current state
-dd(app(WorkflowStateRepository::class)->getCurrentStep('onboarding', 'user-123'));
+dd(workflow('onboarding')->progressFor(request())['current_step']);
 
 // See all state
 dd($this->allWorkflowState());

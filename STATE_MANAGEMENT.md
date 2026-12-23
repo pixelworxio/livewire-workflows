@@ -193,6 +193,26 @@ $repository = app(WorkflowStateRepository::class);
 $repository->clearState('onboarding', $userKey);
 ```
 
+## Whose State Is Used
+
+State belongs to a workflow and a user key. The key is the first of these that applies:
+
+1. The authenticated user's ID
+2. A random `guest-<uuid>` key kept in the session, so guest progress survives session regeneration
+3. A fingerprint of the IP address and user agent, for requests without a session
+
+When a guest logs in through your default auth guard, their current step, history, metadata and state move to their user ID for every registered workflow. If the user already has state for a workflow, the user's state is kept. The guest's state is left in storage, but that session can no longer reach it.
+
+A storage error during the move is reported through your exception handler and does not stop the login.
+
+Read the current key with `workflowState('onboarding')->forRequest($request)->getUserKey()`.
+
+### Guest Resume Links
+
+Opening a [resume link](README.md#resume-links) for a guest key copies that guest's current step, history, metadata and state to the visitor's own key. The two copies are separate from then on, so progress on two devices diverges after the link is opened. Encrypted values are copied as stored.
+
+Nothing is copied if the visitor already has saved data for the workflow. A visitor whose stored values are all `null`, empty strings or empty arrays has no saved data: their step, history and metadata are replaced by those of the link. A property with any other default value, including `false` or `0`, counts as saved data once its step has been viewed.
+
 ## State Repositories
 
 State persistence depends on your configured repository:

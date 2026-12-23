@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Pixelworxio\LivewireWorkflows;
 
+use Illuminate\Auth\Events\Login;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Pixelworxio\LivewireWorkflows\Commands\MakeWorkflowCommand;
 use Pixelworxio\LivewireWorkflows\Commands\MakeWorkflowGuardCommand;
@@ -18,6 +20,7 @@ use Pixelworxio\LivewireWorkflows\StateRepositories\EloquentWorkflowStateReposit
 use Pixelworxio\LivewireWorkflows\StateRepositories\NullStateRepository;
 use Pixelworxio\LivewireWorkflows\StateRepositories\SessionWorkflowStateRepository;
 use Pixelworxio\LivewireWorkflows\Support\RouteRegistrar;
+use Pixelworxio\LivewireWorkflows\Support\UserKeyResolver;
 use Pixelworxio\LivewireWorkflows\Support\WorkflowEngine;
 use Pixelworxio\LivewireWorkflows\Support\WorkflowResolver;
 
@@ -67,6 +70,8 @@ class LivewireWorkflowsServiceProvider extends ServiceProvider
         $this->registerCommands();
         $this->loadWorkflows();
         $this->registerRoutes();
+
+        Event::listen(Login::class, [UserKeyResolver::class, 'claimGuestState']);
     }
 
     protected function registerPublishing(): void

@@ -276,6 +276,18 @@ class ProfileCompleteGuard implements GuardContract
 
 Use `unlessPasses(Guard::class)`: "Show step UNLESS guard passes."
 
+### Invalid Workflows
+
+A definition with a mistake, such as a component or guard class that does not exist, is reported with the workflow's name:
+
+| Environment | What happens |
+| --- | --- |
+| `testing`, and web requests in `local` | An `InvalidWorkflowConfigurationException` is thrown |
+| Console commands in `local` | The workflow is skipped and logged, so `make:*`, `route:list` and `composer install` still run |
+| Everything else | The workflow is skipped and an error is logged. Other workflows keep working |
+
+`php artisan workflows:audit` and `workflows:scan` list skipped workflows.
+
 ### Navigation Flow
 
 1. User visits entry route (`/onboarding`)

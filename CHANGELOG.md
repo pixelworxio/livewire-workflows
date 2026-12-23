@@ -2,6 +2,17 @@
 
 All notable changes to `livewire-workflows` will be documented in this file.
 
+## \[Unreleased\]
+
+### Changed
+
+- An invalid workflow definition, such as one with a component or guard class that does not exist, is no longer ignored. It throws in the `testing` environment and on web requests in `local`. Elsewhere, including `local` console commands, it is logged and skipped. See the [upgrade guide](https://github.com/pixelworxio/livewire-workflows/blob/main/UPGRADE.md).
+- `workflows:audit` reports skipped workflows and fails, and `workflows:scan` lists them.
+
+### Fixed
+
+- A mistake in one workflow no longer returns a silent 404, and in production no longer stops the other workflows from being registered.
+
 ## 2.0.0 - 2026-12-23
 
 Guests keep their progress when they log in or open a resume link, users can no longer skip ahead, and one user can run the same workflow several times in parallel.

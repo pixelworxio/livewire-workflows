@@ -164,6 +164,8 @@ composer test:browser
 
 Add `-- --headed` to watch the browser. A failed test saves a screenshot in `tests/Browser/Screenshots`.
 
+Playwright stays on 1.63.0: with 1.66.1, its server exits before the first test runs.
+
 ### Test Structure
 
 ```php

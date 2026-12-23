@@ -2,7 +2,45 @@
 
 All notable changes to `livewire-workflows` will be documented in this file.
 
-## [Unreleased]
+## 2.0.0 - 2026-12-23
+
+Guests keep their progress when they log in or open a resume link, users can no longer skip ahead, and one user can run the same workflow several times in parallel.
+
+**This release has breaking changes.** Read the [upgrade guide](https://github.com/pixelworxio/livewire-workflows/blob/main/UPGRADE.md) before you update.
+
+### Breaking changes
+
+- **Laravel 11 is no longer supported.** Laravel 12 or 13 is required. Every Laravel 11 release has open security advisories, and current Composer versions refuse to install it by default. (#27)
+- **Step order is enforced.** Opening a later step's URL redirects to the first unfinished earlier step. Earlier guards now also run on step pages. Set `WORKFLOWS_ENFORCE_STEP_ORDER=false` to keep the old behaviour. (#29)
+- **Guests have a new key.** `userKey` in workflow events is now `guest-<uuid>` for guests, not the session ID. Resume links made with a session ID no longer find the guest's step. (#30)
+- **Workflows with route parameters are stored differently.** Each set of parameters has its own row, named `{flow}#{hash}`. This affects code that reads the `workflow_states` table or calls the state repository with the plain workflow name. Workflows without route parameters are stored as before. (#33)
+
+If your app caches routes or config, run `php artisan route:cache` and `php artisan config:cache` again after updating.
+
+Progress saved by 1.0.0 moves to the new storage as people return. If you roll back to 1.0.0 after that, it will not find the moved progress.
+
+### Security note
+
+Anyone holding a guest resume link can now read that guest's saved state until the link expires (24 hours by default). Before, a link revealed only the current step and route parameters. Set `WORKFLOWS_RESUME_EXPIRES` to a shorter time if your workflows collect private data. (#31)
+
+### Added
+
+- One user can have several runs of a workflow at once, such as `/u/AAA/checkout` and `/u/BBB/checkout`. Each keeps its own step, history and saved data. (#33)
+- `resumeUrlFor()` accepts `routeParameters` to choose which run a link opens. The default is the most recent run. (#33)
+
+### Fixed
+
+- Guest progress survives session regeneration and moves to the user's account at login. Progress the account already has is never overwritten. (#30)
+- Guest resume links restore saved state in another browser. The visitor gets their own copy, so the two devices do not see each other's later changes. (#31)
+- Resume links return 404 instead of 500 when required route parameters are not known. (#31)
+- Optional route parameters such as `{coupon?}` are no longer dropped during navigation. (#33)
+- With `historyMode('stack')`, repeated `back()` calls walk to the first step instead of bouncing between two steps. (#28)
+
+No database migration is needed.
+
+**Full Changelog**: https://github.com/pixelworxio/livewire-workflows/compare/1.0.0...2.0.0
+
+## \[Unreleased\]
 
 ### Changed
 
@@ -35,16 +73,16 @@ All notable changes to `livewire-workflows` will be documented in this file.
 
 ### What's Changed
 
-* Bump ramsey/composer-install from 3 to 4 by @dependabot[bot] in https://github.com/pixelworxio/livewire-workflows/pull/20
+* Bump ramsey/composer-install from 3 to 4 by @dependabot\[bot\] in https://github.com/pixelworxio/livewire-workflows/pull/20
 * feat: add Laravel 13.x support by @whoisthisstud in https://github.com/pixelworxio/livewire-workflows/pull/21
-* Bump dependabot/fetch-metadata from 2.5.0 to 3.0.0 by @dependabot[bot] in https://github.com/pixelworxio/livewire-workflows/pull/22
-* Bump dependabot/fetch-metadata from 3.0.0 to 3.1.0 by @dependabot[bot] in https://github.com/pixelworxio/livewire-workflows/pull/23
-* build(deps): bump actions/checkout from 6 to 7 by @dependabot[bot] in https://github.com/pixelworxio/livewire-workflows/pull/24
+* Bump dependabot/fetch-metadata from 2.5.0 to 3.0.0 by @dependabot\[bot\] in https://github.com/pixelworxio/livewire-workflows/pull/22
+* Bump dependabot/fetch-metadata from 3.0.0 to 3.1.0 by @dependabot\[bot\] in https://github.com/pixelworxio/livewire-workflows/pull/23
+* build(deps): bump actions/checkout from 6 to 7 by @dependabot\[bot\] in https://github.com/pixelworxio/livewire-workflows/pull/24
 * Feat/resumable workflows by @whoisthisstud in https://github.com/pixelworxio/livewire-workflows/pull/25
 
 **Full Changelog**: https://github.com/pixelworxio/livewire-workflows/compare/0.5.5b...1.0.0
 
-## [Unreleased]
+## \[Unreleased\]
 
 ### Added
 
@@ -108,7 +146,7 @@ See [UPGRADE.md](UPGRADE.md) for full migration instructions.
 
 ### What's Changed
 
-* Bump dependabot/fetch-metadata from 2.4.0 to 2.5.0 by @dependabot[bot] in https://github.com/pixelworxio/livewire-workflows/pull/16
+* Bump dependabot/fetch-metadata from 2.4.0 to 2.5.0 by @dependabot\[bot\] in https://github.com/pixelworxio/livewire-workflows/pull/16
 * Certify Livewire v4 support and update documentation by @whoisthisstud in https://github.com/pixelworxio/livewire-workflows/pull/17
 * Add more tests by @whoisthisstud in https://github.com/pixelworxio/livewire-workflows/pull/18
 
@@ -142,7 +180,7 @@ See [UPGRADE.md](UPGRADE.md) for full migration instructions.
 ### What's Changed
 
 * feat: Add selective auth middleware to workflows by @whoisthisstud in https://github.com/pixelworxio/livewire-workflows/pull/13
-* Bump actions/checkout from 5 to 6 by @dependabot[bot] in https://github.com/pixelworxio/livewire-workflows/pull/15
+* Bump actions/checkout from 5 to 6 by @dependabot\[bot\] in https://github.com/pixelworxio/livewire-workflows/pull/15
 
 **Full Changelog**: https://github.com/pixelworxio/livewire-workflows/compare/0.5.1b...0.5.2b
 
@@ -156,7 +194,7 @@ See [UPGRADE.md](UPGRADE.md) for full migration instructions.
 
 **Full Changelog**: https://github.com/pixelworxio/livewire-workflows/compare/0.5b...0.5.1b
 
-## [Unreleased]
+## \[Unreleased\]
 
 ### Added
 
@@ -260,11 +298,11 @@ Reduce PHP requirement to 8.3 or greater.
 
 ### What's Changed
 
-* Bump stefanzweifel/git-auto-commit-action from 6 to 7 by @dependabot[bot] in https://github.com/pixelworxio/livewire-workflows/pull/1
+* Bump stefanzweifel/git-auto-commit-action from 6 to 7 by @dependabot\[bot\] in https://github.com/pixelworxio/livewire-workflows/pull/1
 
 ### New Contributors
 
-* @dependabot[bot] made their first contribution in https://github.com/pixelworxio/livewire-workflows/pull/1
+* @dependabot\[bot\] made their first contribution in https://github.com/pixelworxio/livewire-workflows/pull/1
 
 **Full Changelog**: https://github.com/pixelworxio/livewire-workflows/compare/0.1a...0.2a
 

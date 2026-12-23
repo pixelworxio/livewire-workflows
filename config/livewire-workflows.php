@@ -67,4 +67,18 @@ return [
     'resume' => [
         'default_expires_minutes' => env('WORKFLOWS_RESUME_EXPIRES', 1440),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Pruning
+    |--------------------------------------------------------------------------
+    |
+    | `php artisan workflows:prune` permanently deletes saved state that has not
+    | been updated for this many days. Nothing is deleted unless you run or
+    | schedule the command. Requires the Eloquent state repository.
+    |
+    */
+    'prune' => [
+        'days' => env('WORKFLOWS_PRUNE_DAYS', 30),
+    ],
 ];

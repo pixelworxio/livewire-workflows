@@ -27,7 +27,22 @@ Check your application if it sends resume links:
 - **Progress on two devices diverges after a guest link is opened.** Neither device sees what is entered later on the other. A visitor who already has saved data for the workflow keeps it.
 - **Anyone holding a guest link can read that guest's saved state until the link expires.** Before, the link revealed only the step and route parameters. Choose the expiry accordingly.
 - **There is nothing to copy once the guest's state has moved to their account at login, or the guest has finished.** Such links continue the visitor's own progress, or start the workflow. The user who logged in can still resume through the link while signed in.
-- **Links return 404 instead of 500** when the workflow needs route parameters and none are stored.
+- **Links return 404 instead of 500** when the workflow needs route parameters and none are known.
+
+### Workflows with route parameters keep a separate run for each URL
+
+A user had one stored state per workflow, so opening `/u/BBB/checkout` while part-way through `/u/AAA/checkout` redirected them back to `AAA`. Each set of route parameters is now its own run, with its own step, history, metadata and state. See [Runs](STATE_MANAGEMENT.md#runs). Workflows without route parameters are stored exactly as before.
+
+You do not need to migrate anything. State stored by v1.0.0 moves to the run it belongs to the next time that user uses the workflow, and pages that were open during the update keep working. After that, going back to v1.0.0 does not find the moved state.
+
+Check your application if a workflow has route parameters and it:
+
+- **Reads the `workflow_states` table.** `workflow_name` is now `{flow}#{hash}` for each run. A row with the plain name normally holds only the list of unfinished runs, and has no current step. To find all rows of a workflow, match both `checkout` and names that start with `checkout#`. The run's parameters are in its `_route_parameters` state once the user has passed through the entry route.
+- **Calls the state repository with the plain workflow name.** That no longer reaches a run. Use `workflowState($flow)->forRequest($request)` in controllers and guards, or `getWorkflowState()` and the related methods in components.
+- **Saves state from a route without the workflow's parameters.** The state goes to the run the user worked on last. Add the parameters to that route if users can have several runs.
+- **Sends resume links.** Links now open the run they were made for. Pass `routeParameters` to choose it. Existing links open the user's most recent run. A link whose guest has logged in or finished opens the entry route instead of returning 404.
+- **Binds models with `Route::model()` or `Route::bind()`.** `_route_parameters` now holds the values from the URL, not models.
+- **Uses an optional parameter.** `WorkflowDefinition::$routeParameters` now lists `{coupon?}` as `coupon`, not `coupon?`, and the parameter is kept during navigation.
 
 ---
 

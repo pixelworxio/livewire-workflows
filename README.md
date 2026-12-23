@@ -247,7 +247,13 @@ class Shipping extends Component
 }
 ```
 
-The `continue()` and `back()` methods automatically extract and pass route parameters from the current request, ensuring seamless navigation throughout the workflow.
+The `continue()` and `back()` methods automatically pass on the route parameters of the page the component was loaded on.
+
+**Each Set of Parameters Is Its Own Run:**
+
+A user can be part-way through `/user/5/checkout/lamp` and `/user/5/checkout/chair` at the same time. The two runs have separate steps, history and saved state, and completing or clearing one leaves the other alone. The URL decides which run a request belongs to. See [Runs](STATE_MANAGEMENT.md#runs).
+
+If the last parameter is optional, leaving it out gives a run of its own. Laravel cannot match step URLs without it, though, so link to such a workflow with the parameter included.
 
 ### Guard Behavior
 
@@ -351,24 +357,29 @@ $url = workflow('onboarding')->resumeUrlFor(user: $user, expiresInMinutes: 2880)
 // Guest:
 $guestKey = workflowState('checkout')->forRequest($request)->getUserKey();
 $url = workflow('checkout')->resumeUrlFor(userKey: $guestKey, expiresInMinutes: 60);
+
+// One run of a workflow with route parameters. Without routeParameters, the user's most recent run:
+$url = workflow('user-checkout')->resumeUrlFor(user: $user, routeParameters: ['user' => $user, 'product' => $product]);
 ```
 
 **Requirements:**
 - Must be using the Eloquent state repository (`WORKFLOWS_REPOSITORY=eloquent`)
 - `APP_KEY` must be set (used to sign the URL)
 
+If the workflow has route parameters, a link always opens the run it was made for, even if the user starts another one later. Links made before runs were supported open the most recent run.
+
 The generated URL is a signed route pointing to the user's current incomplete step. If no step has been recorded yet, the user is redirected to the workflow entry route. URLs expire after 24 hours by default (configurable via `WORKFLOWS_RESUME_EXPIRES` env variable). Tampered or expired URLs return 403.
 
-**Guest links** (keys starting with `guest-`) give the visitor their own copy of the guest's step, history, metadata and state:
+**Guest links** (keys starting with `guest-`) give the visitor their own copy of the guest's step, history, metadata and state for that run:
 
 - Progress on the two devices diverges after the link is opened. Neither sees what is entered later on the other.
 - The original is left in place, so the link works again until it expires.
-- A visitor who already has saved data for the workflow keeps it, and nothing is copied. Opening the link a second time continues their own progress.
+- A visitor who already has saved data for the same run keeps it, and nothing is copied. Opening the link a second time continues their own progress.
 - A signed-in visitor gets the copy under their user ID, by the same rules.
 
 **User ID links** redirect to that user's current step but never copy their state. The user must be signed in to see it.
 
-If the workflow's entry path has required parameters and none are stored, for example because the guest has since logged in or finished, the link returns 404.
+If the guest has since logged in or finished, the link opens the workflow's entry route with the same route parameters. A link made when the user had no run of a workflow with required route parameters returns 404, unless they have started one since.
 
 > **Security:** A signed resume URL proves that the URL is valid. It does not identify the person who opens it. Anyone holding a guest link can read that guest's saved state, including encrypted properties your steps display, until the link expires. A user ID link never gives its visitor the user's saved state, but the redirect URL contains the user's current step and route parameters. Apply authentication and authorization that match your workflow before you use a resume link for private data.
 
@@ -637,7 +648,7 @@ Make the guard's `passes()` method return `true` when the step should be skipped
 <details>
 <summary><strong>Can workflows share state?</strong></summary>
 
-No. State is scoped per workflow and per user. This is by design for data isolation.
+No. State is scoped per workflow, per set of route parameters and per user. This is by design for data isolation.
 </details>
 
 <details>

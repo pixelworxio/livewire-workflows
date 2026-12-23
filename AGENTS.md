@@ -119,6 +119,7 @@ livewire-workflows/
 │   │   ├── WorkflowsInstallCommand.php
 │   │   └── WorkflowsScanCommand.php
 │   │   ├── WorkflowsAuditCommand.php
+│   │   ├── WorkflowsPruneCommand.php
 │   │   └── WorkflowsUpgradeCommand.php
 │   ├── Contracts/                      # Interfaces
 │   │   ├── GuardContract.php
@@ -1091,6 +1092,9 @@ php artisan make:workflow-step {workflow} {step} [--component] [--guard] [--orde
 
 # Validation
 php artisan workflows:scan
+
+# Permanently delete state not saved for the retention period
+php artisan workflows:prune [--days=]
 ```
 
 ---
@@ -1112,6 +1116,11 @@ return [
 
     'resume' => [
         'default_expires_minutes' => env('WORKFLOWS_RESUME_EXPIRES', 1440),
+    ],
+
+    // Age at which `workflows:prune` permanently deletes saved state
+    'prune' => [
+        'days' => env('WORKFLOWS_PRUNE_DAYS', 30),
     ],
 ];
 ```

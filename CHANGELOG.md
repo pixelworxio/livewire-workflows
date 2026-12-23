@@ -2,6 +2,12 @@
 
 All notable changes to `livewire-workflows` will be documented in this file.
 
+## \[Unreleased\]
+
+### Added
+
+- `php artisan workflows:prune` permanently deletes workflow state that has not been saved for 30 days, or the number set with `WORKFLOWS_PRUNE_DAYS` or `--days=`. It works with the Eloquent repository and runs only when you run or schedule it.
+
 ## 2.0.0 - 2026-12-23
 
 Guests keep their progress when they log in or open a resume link, users can no longer skip ahead, and one user can run the same workflow several times in parallel.

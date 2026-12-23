@@ -442,7 +442,24 @@ php artisan workflows:scan
 
 # Audit workflows for configuration issues
 php artisan workflows:audit
+
+# Permanently delete abandoned workflow state
+php artisan workflows:prune [--days=30]
 ```
+
+### Pruning Abandoned State
+
+With the Eloquent repository, unfinished workflows stay in the `workflow_states` table until you remove them. `workflows:prune` **permanently deletes** every row that has not been saved for 30 days, so anyone returning after that starts again and their old progress and entered data cannot be recovered.
+
+Nothing runs automatically. To prune daily, schedule the command in your app, for example in `routes/console.php`:
+
+```php
+use Illuminate\Support\Facades\Schedule;
+
+Schedule::command('workflows:prune')->daily();
+```
+
+Set the retention period with `WORKFLOWS_PRUNE_DAYS`, or for one run with `--days=`. See [pruning](STATE_MANAGEMENT.md#pruning-abandoned-state) for details.
 
 ---
 
@@ -530,6 +547,11 @@ return [
 
     // Redirect a step URL to the first unfinished earlier step
     'enforce_step_order' => env('WORKFLOWS_ENFORCE_STEP_ORDER', true),
+
+    // Age at which `workflows:prune` permanently deletes saved state
+    'prune' => [
+        'days' => env('WORKFLOWS_PRUNE_DAYS', 30),
+    ],
 ];
 ```
 

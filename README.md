@@ -227,11 +227,12 @@ Workflow::flow('user-checkout')
 Route parameters are automatically passed through all workflow navigation:
 
 ```php
+use Pixelworxio\LivewireWorkflows\Attributes\WorkflowStep;
+
+#[WorkflowStep(flow: 'user-checkout', key: 'shipping')]
 class Shipping extends Component
 {
     use InteractsWithWorkflows;
-    
-    protected ?string $workflowName = 'user-checkout';
 
     // Livewire receives route parameters
     public function mount($user, $product)
@@ -242,7 +243,7 @@ class Shipping extends Component
     public function submit()
     {
         // Parameters are automatically preserved when continuing
-        $this->continue($this->workflowName); // Still navigates with {user} and {product}
+        $this->continue(); // Still navigates with {user} and {product}
     }
 }
 ```
@@ -313,10 +314,10 @@ use Pixelworxio\LivewireWorkflows\Attributes\WorkflowName;
 class CheckoutShipping extends Component
 {
     use InteractsWithWorkflows;
-
-    // protected ?string $workflowName = 'checkout'; // No need to set 
 }
 ```
+
+Do not declare a `$workflowName` property in a class that uses `InteractsWithWorkflows`. The trait already declares it, and PHP stops with a fatal error.
 
 **Benefits:**
 - ✅ Eliminates boilerplate

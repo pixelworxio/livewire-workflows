@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Pixelworxio\LivewireWorkflows\Support;
 
 use Illuminate\Http\Request;
-use Illuminate\Pipeline\Pipeline;
 use Pixelworxio\LivewireWorkflows\Contracts\GuardContract;
 use Pixelworxio\LivewireWorkflows\Contracts\WorkflowStateRepository;
 use Pixelworxio\LivewireWorkflows\Events\WorkflowAdvanced;
@@ -15,14 +14,13 @@ use Pixelworxio\LivewireWorkflows\Events\WorkflowStateClearing;
 /**
  * Core workflow execution engine.
  *
- * Uses Laravel's Pipeline to evaluate guards in order and determine
+ * Evaluates guards in order and determines
  * the next step or completion state. Handles state persistence and events.
  */
 class WorkflowEngine
 {
     public function __construct(
         protected WorkflowStateRepository $stateRepository,
-        protected Pipeline $pipeline,
     ) {}
 
     /**

@@ -701,7 +701,7 @@ The MIT License (MIT). Please see [License File](LICENSE.md) for more informatio
 
 [//]: # (- [All Contributors]&#40;../../contributors&#41;)
 
-Built with ❤️ using [Laravel](https://laravel.com), [Livewire](https://livewire.laravel.com), and [Spatie's Package Tools](https://github.com/spatie/laravel-package-tools).
+Built with ❤️ using [Laravel](https://laravel.com) and [Livewire](https://livewire.laravel.com).
 
 ---
 

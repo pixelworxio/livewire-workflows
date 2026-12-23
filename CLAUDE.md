@@ -70,28 +70,24 @@ Workflow::flow('onboarding')
 - **Usage**: Swap state repositories via configuration
 - **Binding**: Service container resolves correct implementation
 
-#### 4. Pipeline Pattern
-- **Location**: `WorkflowEngine`
-- **Purpose**: Sequential guard evaluation using Laravel's Pipeline
-
-#### 5. Facade Pattern
+#### 4. Facade Pattern
 - **Class**: `Workflow` facade
 - **Target**: `WorkflowRegistrar`
 - **Purpose**: Static access to workflow registration
 
-#### 6. Registry Pattern
+#### 5. Registry Pattern
 - **Class**: `WorkflowRegistrar`
 - **Purpose**: Central registry of all workflows with lazy finalization
 
-#### 7. DTO Pattern
+#### 6. DTO Pattern
 - **Classes**: `WorkflowDefinition`, `StepDefinition`
 - **Characteristics**: Immutable, validated on construction
 
-#### 8. Trait Composition
+#### 7. Trait Composition
 - **Trait**: `InteractsWithWorkflows`
 - **Purpose**: Reusable functionality for Livewire components
 
-#### 9. Observer Pattern (Events)
+#### 8. Observer Pattern (Events)
 - **Events**: `WorkflowAdvanced`, `WorkflowCompleted`, `WorkflowStateClearing`
 - **Purpose**: Extensibility and analytics hooks
 
@@ -178,7 +174,7 @@ livewire-workflows/
 **Purpose**: Core workflow execution logic
 
 **Responsibilities**:
-- Evaluates guards using Laravel Pipeline
+- Evaluates guards in order
 - Determines next/previous steps
 - Handles workflow completion
 - Calculates progress tracking

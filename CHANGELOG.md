@@ -10,6 +10,11 @@ All notable changes to `livewire-workflows` will be documented in this file.
 - Tests and static analysis run on pull requests, including pull requests from forks. Pushes trigger them on `main` only.
 - The test suite uses the default `eloquent` state repository.
 
+### Removed
+
+- The unused `spatie/laravel-package-tools` and `illuminate/pipeline` requirements. If your app uses Spatie's package without requiring it, add it to your own `composer.json`.
+- The unused `$pipeline` parameter of `WorkflowEngine::__construct()`. This affects only code that passes `pipeline:` by name and subclasses that read `$this->pipeline`. Passing it positionally still works.
+
 ## 2.0.0 - 2026-12-23
 
 Guests keep their progress when they log in or open a resume link, users can no longer skip ahead, and one user can run the same workflow several times in parallel.

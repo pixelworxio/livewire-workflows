@@ -76,7 +76,6 @@ class WorkflowsScanCommand extends Command
                     'class' => $className,
                     'flow' => $instance->flow,
                     'key' => $instance->key,
-                    'order' => $instance->order,
                 ];
             }
         }
@@ -100,14 +99,13 @@ class WorkflowsScanCommand extends Command
             };
 
             $this->line("  {$status} {$attr['class']}");
-            $this->line("    Flow: {$attr['flow']}, Key: {$attr['key']}, Order: {$attr['order']}");
+            $this->line("    Flow: {$attr['flow']}, Key: {$attr['key']}");
 
             if (! $stepExists && $flowExists) {
                 $this->line('    <fg=yellow>Suggested DSL:</>');
                 $this->line("    ->step('{$attr['key']}')");
                 $this->line("        ->goTo({$attr['class']}::class)");
                 $this->line('        ->unlessPasses(YourGuardClass::class)');
-                $this->line("        ->order({$attr['order']})");
             }
 
             $this->newLine();
@@ -139,7 +137,7 @@ class WorkflowsScanCommand extends Command
 
                 $this->line("     [{$step->order}] {$step->key}");
                 $this->line("         Route: {$routeName} → {$path}");
-                $this->line("         Component: {$step->component}");
+                $this->line('         Component: '.implode('@', (array) $step->component));
                 $this->line("         Guard: {$guardInfo}");
             }
 

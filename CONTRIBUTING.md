@@ -166,6 +166,10 @@ Add `-- --headed` to watch the browser. A failed test saves a screenshot in `tes
 
 Playwright stays on 1.63.0: with 1.66.1, its server exits before the first test runs.
 
+### Workbench Check
+
+For pull requests that change package code, CI installs it into the [workbench app](https://github.com/pixelworxio/livewire-workflows-testbench) and runs that app's tests, `workflows:audit` and `workflows:scan` on SQLite. If a deliberate breaking change makes the job fail, explain the failure and the change the app needs in the pull request, so a maintainer can decide to merge anyway. The job stays red on `main` until the app is updated. A new major version also needs the version alias in `.github/workflows/workbench-tests.yml` updated.
+
 ### Test Structure
 
 ```php

@@ -31,6 +31,7 @@ All notable changes to `livewire-workflows` will be documented in this file.
 - Tests and static analysis run on pull requests, including pull requests from forks. Pushes trigger them on `main` only.
 - The test suite uses the default `eloquent` state repository.
 - Browser tests run workflows in headless Chromium with Livewire 3 and 4, locally with `composer test:browser` and in their own CI job.
+- A CI job installs the pull request's code into the workbench app and runs that app's tests, `workflows:audit` and `workflows:scan`.
 
 ## 2.0.0 - 2026-12-23
 

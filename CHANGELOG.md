@@ -25,6 +25,7 @@ All notable changes to `livewire-workflows` will be documented in this file.
 - A step component that relies on route detection keeps its workflow name and step key on Livewire update requests, so `continue()`, `back()` and `#[WorkflowState]` saving work there. The detection uses the page the component was rendered on.
 - Components with `#[WorkflowName]` or a `$workflowName` property now get the step key from that page too, so `back()` works without arguments.
 - Documentation examples no longer declare `protected ?string $workflowName` in classes that use `InteractsWithWorkflows`, which stopped PHP with a fatal error. They use `#[WorkflowStep]` or `#[WorkflowName]`.
+- The cart example in `STATE_MANAGEMENT.md` loads the cart. It used `mounted()`, which Livewire never calls.
 
 ### Internal
 

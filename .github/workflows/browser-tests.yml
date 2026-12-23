@@ -1,0 +1,72 @@
+name: browser-tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.php'
+      - '.github/workflows/browser-tests.yml'
+      - 'phpunit.xml.dist'
+      - 'composer.json'
+      - 'composer.lock'
+      - 'package.json'
+  pull_request:
+    paths:
+      - '**.php'
+      - '.github/workflows/browser-tests.yml'
+      - 'phpunit.xml.dist'
+      - 'composer.json'
+      - 'composer.lock'
+      - 'package.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        livewire: [3, 4]
+
+    name: Browser - LW${{ matrix.livewire }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: 8.4
+          extensions: mbstring, pcntl, pdo_sqlite, sockets
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: |
+          composer require "livewire/livewire:^${{ matrix.livewire }}.0" --no-interaction --no-update
+          composer update --prefer-dist --no-interaction
+          npm install --no-package-lock
+          npx playwright install --with-deps chromium
+
+      - name: Execute browser tests
+        run: composer test:browser -- --ci
+
+      - name: Upload screenshots
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-screenshots-livewire-${{ matrix.livewire }}
+          path: tests/Browser/Screenshots
+          if-no-files-found: ignore

@@ -23,6 +23,7 @@ All notable changes to `livewire-workflows` will be documented in this file.
 - CI runs the tests on PHP 8.3, 8.4 and 8.5 with Laravel 12 and 13 and Livewire 3 and 4.
 - Tests and static analysis run on pull requests, including pull requests from forks. Pushes trigger them on `main` only.
 - The test suite uses the default `eloquent` state repository.
+- Browser tests run workflows in headless Chromium with Livewire 3 and 4, locally with `composer test:browser` and in their own CI job.
 
 ## 2.0.0 - 2026-12-23
 

@@ -13,6 +13,7 @@ use Pixelworxio\LivewireWorkflows\Registrar\WorkflowRegistrar;
  * @method static \Pixelworxio\LivewireWorkflows\Support\WorkflowDefinition get(string $flow)
  * @method static bool has(string $flow)
  * @method static array all()
+ * @method static array invalid()
  *
  * @see WorkflowRegistrar
  */

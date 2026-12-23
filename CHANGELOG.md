@@ -4,16 +4,25 @@ All notable changes to `livewire-workflows` will be documented in this file.
 
 ## \[Unreleased\]
 
-### Changed
+### Added
 
-- CI runs the tests on PHP 8.3, 8.4 and 8.5 with Laravel 12 and 13 and Livewire 3 and 4.
-- Tests and static analysis run on pull requests, including pull requests from forks. Pushes trigger them on `main` only.
-- The test suite uses the default `eloquent` state repository.
+- `php artisan workflows:prune` permanently deletes workflow state that has not been saved for 30 days, or the number set with `WORKFLOWS_PRUNE_DAYS` or `--days=`. It works with the Eloquent repository and runs only when you run or schedule it.
 
 ### Removed
 
 - The unused `spatie/laravel-package-tools` and `illuminate/pipeline` requirements. If your app uses Spatie's package without requiring it, add it to your own `composer.json`.
 - The unused `$pipeline` parameter of `WorkflowEngine::__construct()`. This affects only code that passes `pipeline:` by name and subclasses that read `$this->pipeline`. Passing it positionally still works.
+
+### Fixed
+
+- A step component that relies on route detection keeps its workflow name and step key on Livewire update requests, so `continue()`, `back()` and `#[WorkflowState]` saving work there. The detection uses the page the component was rendered on.
+- Components with `#[WorkflowName]` or a `$workflowName` property now get the step key from that page too, so `back()` works without arguments.
+
+### Internal
+
+- CI runs the tests on PHP 8.3, 8.4 and 8.5 with Laravel 12 and 13 and Livewire 3 and 4.
+- Tests and static analysis run on pull requests, including pull requests from forks. Pushes trigger them on `main` only.
+- The test suite uses the default `eloquent` state repository.
 
 ## 2.0.0 - 2026-12-23
 

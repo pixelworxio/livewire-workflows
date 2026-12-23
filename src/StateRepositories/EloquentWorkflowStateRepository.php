@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace Pixelworxio\LivewireWorkflows\StateRepositories;
 
+use DateTimeInterface;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Pixelworxio\LivewireWorkflows\Contracts\WorkflowStateRepository;
 
 /**
@@ -226,6 +230,47 @@ class EloquentWorkflowStateRepository implements WorkflowStateRepository
         $decoded = json_decode($record->data, true);
 
         return is_array($decoded) ? $decoded : [];
+    }
+
+    public function hasTable(): bool
+    {
+        return Schema::hasTable($this->table);
+    }
+
+    /**
+     * Permanently delete rows last updated before the cutoff, in chunks.
+     *
+     * The list of a user's runs is kept while one of those runs is still in use,
+     * as saving a run does not update the list's row.
+     *
+     * @return int The number of rows deleted
+     */
+    public function prune(DateTimeInterface $cutoff): int
+    {
+        $deleted = 0;
+
+        $this->db->table($this->table)
+            ->where('updated_at', '<', $cutoff)
+            ->chunkById(1000, function (Collection $rows) use ($cutoff, &$deleted) {
+                $activeRuns = $this->db->table($this->table)
+                    ->whereIn('user_key', $rows->pluck('user_key')->unique()->values()->all())
+                    ->where('workflow_name', 'like', '%#%')
+                    ->where('updated_at', '>=', $cutoff)
+                    ->get(['workflow_name', 'user_key']);
+
+                $ids = $rows->reject(fn (object $row) => $activeRuns->contains(
+                    fn (object $run) => $run->user_key === $row->user_key
+                        && Str::startsWith($run->workflow_name, $row->workflow_name.'#')
+                ))->pluck('id')->all();
+
+                // The age is checked again, so a row saved since it was read stays.
+                $deleted += $this->db->table($this->table)
+                    ->whereIn('id', $ids)
+                    ->where('updated_at', '<', $cutoff)
+                    ->delete();
+            });
+
+        return $deleted;
     }
 
     /**

@@ -4,6 +4,10 @@ All notable changes to `livewire-workflows` will be documented in this file.
 
 ## \[Unreleased\]
 
+### Added
+
+- `php artisan workflows:prune` permanently deletes workflow state that has not been saved for 30 days, or the number set with `WORKFLOWS_PRUNE_DAYS` or `--days=`. It works with the Eloquent repository and runs only when you run or schedule it.
+
 ### Removed
 
 - The unused `spatie/laravel-package-tools` and `illuminate/pipeline` requirements. If your app uses Spatie's package without requiring it, add it to your own `composer.json`.

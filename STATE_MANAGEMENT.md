@@ -195,6 +195,19 @@ $repository->clearState('onboarding', $userKey);
 
 For a workflow with route parameters, use `workflowState('user-checkout')->forRequest($request)->clear()` or `$this->clearWorkflowState()`, which find the right [run](#runs).
 
+### Pruning Abandoned State
+
+State of unfinished workflows, which may include personal data, is kept until you delete it. `php artisan workflows:prune` **permanently deletes** rows of the `workflow_states` table that have not been saved for longer than the retention period. There is no undo. A user who returns afterwards starts the workflow again, and their old progress and entered data are lost.
+
+- The retention period is `livewire-workflows.prune.days` (`WORKFLOWS_PRUNE_DAYS`), 30 by default. `--days=` overrides it. It must be a whole number from 1 to 36500; with any other value the command fails and deletes nothing.
+- Age is measured from the last save (`updated_at`), not from when the user started.
+- The command only works with the Eloquent repository. With another repository it deletes nothing.
+- Nothing runs automatically. Schedule it in your app, for example `Schedule::command('workflows:prune')->daily();` in `routes/console.php`.
+- No events are fired, so `WorkflowStateClearing` listeners do not receive pruned data.
+- Each [run](#runs) is pruned by its own age. The user's list of runs is kept while any run in it is still in use.
+- A resume link to pruned state opens the start of the workflow. A link made by 1.0.0 for a workflow with route parameters returns 404.
+- Rows are deleted in chunks of 1000. The published migration has no index on `updated_at`, so on a large table consider adding one.
+
 ## Runs
 
 In a workflow whose entry path has route parameters, such as `/user/{user}/checkout/{product}`, each set of parameters is a separate run with its own current step, history, metadata and state. A workflow without route parameters has one run per user.

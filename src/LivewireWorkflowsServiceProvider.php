@@ -12,6 +12,7 @@ use Pixelworxio\LivewireWorkflows\Commands\MakeWorkflowGuardCommand;
 use Pixelworxio\LivewireWorkflows\Commands\MakeWorkflowStepCommand;
 use Pixelworxio\LivewireWorkflows\Commands\WorkflowsAuditCommand;
 use Pixelworxio\LivewireWorkflows\Commands\WorkflowsInstallCommand;
+use Pixelworxio\LivewireWorkflows\Commands\WorkflowsPruneCommand;
 use Pixelworxio\LivewireWorkflows\Commands\WorkflowsScanCommand;
 use Pixelworxio\LivewireWorkflows\Commands\WorkflowsUpgradeCommand;
 use Pixelworxio\LivewireWorkflows\Contracts\WorkflowStateRepository;
@@ -99,6 +100,7 @@ class LivewireWorkflowsServiceProvider extends ServiceProvider
                 MakeWorkflowGuardCommand::class,
                 WorkflowsScanCommand::class,
                 WorkflowsAuditCommand::class,
+                WorkflowsPruneCommand::class,
             ]);
         }
     }

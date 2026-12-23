@@ -9,6 +9,11 @@ All notable changes to `livewire-workflows` will be documented in this file.
 - The unused `spatie/laravel-package-tools` and `illuminate/pipeline` requirements. If your app uses Spatie's package without requiring it, add it to your own `composer.json`.
 - The unused `$pipeline` parameter of `WorkflowEngine::__construct()`. This affects only code that passes `pipeline:` by name and subclasses that read `$this->pipeline`. Passing it positionally still works.
 
+### Fixed
+
+- A step component that relies on route detection keeps its workflow name and step key on Livewire update requests, so `continue()`, `back()` and `#[WorkflowState]` saving work there. The detection uses the page the component was rendered on.
+- Components with `#[WorkflowName]` or a `$workflowName` property now get the step key from that page too, so `back()` works without arguments.
+
 ## 2.0.0 - 2026-12-23
 
 Guests keep their progress when they log in or open a resume link, users can no longer skip ahead, and one user can run the same workflow several times in parallel.

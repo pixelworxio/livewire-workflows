@@ -47,14 +47,12 @@ trait InteractsWithWorkflows
             if (! empty($workflowNameAttributes)) {
                 $attribute = $workflowNameAttributes[0]->newInstance();
                 $this->workflowName = $attribute->name;
-
-                return;
             }
 
             // Fall back to auto-detection from route name
-            $routeName = request()->route()?->getName();
+            $routeName = $this->getWorkflowRouteName();
 
-            if ($routeName && str_contains($routeName, '.')) {
+            if ($this->workflowName === null && $routeName && str_contains($routeName, '.')) {
                 $parts = explode('.', $routeName);
                 if (count($parts) >= 2) {
                     $possibleFlow = $parts[0];
@@ -73,7 +71,7 @@ trait InteractsWithWorkflows
 
         // Detect step key from route if not already set
         if ($this->stepKey === null) {
-            $routeName = request()->route()?->getName();
+            $routeName = $this->getWorkflowRouteName();
 
             if ($routeName && str_contains($routeName, '.')) {
                 $parts = explode('.', $routeName);
@@ -86,6 +84,14 @@ trait InteractsWithWorkflows
                 }
             }
         }
+    }
+
+    /**
+     * Get the name of the route of this component's page, also during a Livewire update.
+     */
+    protected function getWorkflowRouteName(): ?string
+    {
+        return app(WorkflowRuns::class)->route(request())?->getName();
     }
 
     public function mountInteractsWithWorkflows(): void

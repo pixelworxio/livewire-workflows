@@ -37,8 +37,7 @@ class LivewireWorkflowsServiceProvider extends ServiceProvider
 
         $this->app->singleton(WorkflowEngine::class, function ($app) {
             return new WorkflowEngine(
-                $app->make(WorkflowStateRepository::class),
-                $app->make(\Illuminate\Pipeline\Pipeline::class)
+                $app->make(WorkflowStateRepository::class)
             );
         });
 

@@ -358,7 +358,8 @@ class CheckoutFlow extends Component
     #[WorkflowState(namespace: 'payment', encrypt: true)]
     public ?array $cardDetails = null;
     
-    public function mounted()
+    // Runs after saved state is restored; mount() runs before
+    public function booted()
     {
         // Load existing cart
         if (empty($this->items)) {

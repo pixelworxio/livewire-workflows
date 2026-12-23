@@ -125,41 +125,12 @@ class WorkflowStateManager
 
     /**
      * Resolve the user key from the request.
-     *
-     * Priority:
-     * 1. Authenticated user ID
-     * 2. Session ID
-     * 3. Guest fingerprint (IP + User Agent hash)
      */
     protected function resolveUserKey(): string|int|null
     {
-        if ($this->userKey !== null) {
-            return $this->userKey;
+        if ($this->userKey === null && $this->request !== null) {
+            $this->userKey = app(UserKeyResolver::class)->resolve($this->request);
         }
-
-        if ($this->request === null) {
-            return null;
-        }
-
-        // 1. Try authenticated user
-        $user = $this->request->user();
-        if ($user !== null) {
-            $this->userKey = $user->getAuthIdentifier();
-
-            return $this->userKey;
-        }
-
-        // 2. Try session ID
-        if ($this->request->hasSession()) {
-            $this->userKey = $this->request->session()->getId();
-
-            return $this->userKey;
-        }
-
-        // 3. Fall back to guest fingerprint
-        $ip = $this->request->ip() ?? 'unknown';
-        $userAgent = $this->request->userAgent() ?? 'unknown';
-        $this->userKey = 'guest-'.md5($ip.$userAgent);
 
         return $this->userKey;
     }

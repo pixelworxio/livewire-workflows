@@ -12,6 +12,17 @@ All notable changes to `livewire-workflows` will be documented in this file.
 
 - **Laravel 11 support**: every Laravel 11 release has open security advisories, and current Composer versions refuse to install it by default. Laravel 12 or 13 is now required.
 
+### Fixed
+
+- **Guest progress is kept through session regeneration and login**: guests now have a random key kept in their session instead of the session ID, and their workflow state moves to their account when they log in. State the user already has is never overwritten. Guests who are part-way through a workflow keep their progress.
+- **Guest resume links restore saved state**: opening one in another browser copies the guest's step, history, metadata and state to the visitor, unless they already have saved data. Progress on the two devices is separate from then on.
+- Resume links return 404 instead of 500 when the workflow's required route parameters are no longer stored.
+
+### Changed
+
+- For guests, `userKey` in workflow events is now `guest-<uuid>` instead of the session ID. See [UPGRADE.md](UPGRADE.md).
+- Anyone holding a guest resume link can now read that guest's saved state until the link expires. See [UPGRADE.md](UPGRADE.md).
+
 ## 1.0.0 - 2026-08-14
 
 ### What's Changed

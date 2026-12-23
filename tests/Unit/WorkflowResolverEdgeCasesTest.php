@@ -63,7 +63,7 @@ test('nextRouteNameFor() returns default finish route when complete and no doneR
     expect($routeName)->toBe('dashboard');
 });
 
-test('getUserKey() uses session ID when no auth user', function () {
+test('nextRouteNameFor() resolves the next step for a guest', function () {
     Workflow::flow('test')
         ->entersAt(name: 'test.start', path: '/test')
         ->finishesAt('dashboard')
@@ -75,7 +75,6 @@ test('getUserKey() uses session ID when no auth user', function () {
     $resolver = app(WorkflowResolver::class);
     $routeName = $resolver->nextRouteNameFor('test', request());
 
-    // Session ID is used when user is not authenticated
     expect($routeName)->toBe('test.step-one');
 });
 

@@ -78,8 +78,6 @@ test('session repository returns all state', function () {
 });
 
 test('eloquent repository persists state', function () {
-    $this->loadWorkflowMigrations();
-
     $repo = app(EloquentWorkflowStateRepository::class);
 
     $repo->setState('test-flow', 1, 'name', 'John Doe');
@@ -96,8 +94,6 @@ test('eloquent repository persists state', function () {
 });
 
 test('eloquent repository forgets state', function () {
-    $this->loadWorkflowMigrations();
-
     $repo = app(EloquentWorkflowStateRepository::class);
 
     $repo->setState('test-flow', 1, 'key', 'value');
@@ -110,8 +106,6 @@ test('eloquent repository forgets state', function () {
 });
 
 test('eloquent repository clears all state', function () {
-    $this->loadWorkflowMigrations();
-
     $repo = app(EloquentWorkflowStateRepository::class);
 
     $repo->setState('test-flow', 1, 'key1', 'value1');
@@ -123,8 +117,6 @@ test('eloquent repository clears all state', function () {
 });
 
 test('eloquent repository clears namespaced state', function () {
-    $this->loadWorkflowMigrations();
-
     $repo = app(EloquentWorkflowStateRepository::class);
 
     $repo->setState('test-flow', 1, 'profile.name', 'John');
@@ -141,8 +133,6 @@ test('eloquent repository clears namespaced state', function () {
 });
 
 test('eloquent repository supports guest user keys', function () {
-    $this->loadWorkflowMigrations();
-
     $repo = app(EloquentWorkflowStateRepository::class);
 
     $guestKey = 'guest-abc123';

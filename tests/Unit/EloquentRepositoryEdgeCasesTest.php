@@ -5,7 +5,6 @@ declare(strict_types=1);
 use Pixelworxio\LivewireWorkflows\StateRepositories\EloquentWorkflowStateRepository;
 
 beforeEach(function () {
-    $this->loadWorkflowMigrations();
     config()->set('livewire-workflows.repository', 'eloquent');
     $this->repo = app(EloquentWorkflowStateRepository::class);
 });

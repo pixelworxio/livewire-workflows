@@ -7,6 +7,10 @@ use Pixelworxio\LivewireWorkflows\StateRepositories\EloquentWorkflowStateReposit
 use Pixelworxio\LivewireWorkflows\StateRepositories\NullStateRepository;
 use Pixelworxio\LivewireWorkflows\StateRepositories\SessionWorkflowStateRepository;
 
+test('the test suite runs on the package default repository', function () {
+    expect(app(WorkflowStateRepository::class))->toBeInstanceOf(EloquentWorkflowStateRepository::class);
+});
+
 test('WorkflowStateRepository resolves to SessionWorkflowStateRepository when config is session', function () {
     config()->set('livewire-workflows.repository', 'session');
 
@@ -25,8 +29,6 @@ test('WorkflowStateRepository resolves to SessionWorkflowStateRepository when co
 });
 
 test('WorkflowStateRepository resolves to EloquentWorkflowStateRepository when config is eloquent', function () {
-    $this->loadWorkflowMigrations();
-
     config()->set('livewire-workflows.repository', 'eloquent');
 
     // Re-bind to reflect config change

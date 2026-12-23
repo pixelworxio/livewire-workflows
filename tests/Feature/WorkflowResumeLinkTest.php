@@ -17,7 +17,6 @@ use Tests\Support\TestStepOneComponent;
 use Tests\Support\TestStepTwoComponent;
 
 beforeEach(function () {
-    $this->loadWorkflowMigrations();
     config()->set('livewire-workflows.repository', 'eloquent');
 
     app(WorkflowRegistrar::class)->clear();

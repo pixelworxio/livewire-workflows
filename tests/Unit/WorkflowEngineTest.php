@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Session;
 use Pixelworxio\LivewireWorkflows\Contracts\WorkflowStateRepository;
 use Pixelworxio\LivewireWorkflows\Facades\Workflow;
+use Pixelworxio\LivewireWorkflows\Support\UserKeyResolver;
 use Pixelworxio\LivewireWorkflows\Support\WorkflowEngine;
 
 beforeEach(function () {
@@ -93,13 +94,13 @@ test('tracks history when advancing steps', function () {
 
     $this->engine->advanceTo($this->workflow, 'step-one', request());
 
-    $sessionId = array_key_first(session()->get('workflows.'.$this->workflow->flow));
-    $history = $repository->getHistory('test-flow', $sessionId);
+    $userKey = app(UserKeyResolver::class)->resolve(request());
+    $history = $repository->getHistory('test-flow', $userKey);
 
     expect($history)->toContain('step-one');
 
     $this->engine->advanceTo($this->workflow, 'step-two', request());
-    $history = $repository->getHistory('test-flow', $sessionId);
+    $history = $repository->getHistory('test-flow', $userKey);
 
     expect($history)->toContain('step-one')
         ->and($history)->toContain('step-two');

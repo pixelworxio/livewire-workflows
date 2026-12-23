@@ -1,0 +1,101 @@
+name: workbench-tests
+
+# Runs the checks of pixelworxio/livewire-workflows-testbench (main) against this code.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'config/**'
+      - 'database/**'
+      - 'resources/**'
+      - 'stubs/**'
+      - 'composer.json'
+      - '.github/workflows/workbench-tests.yml'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'config/**'
+      - 'database/**'
+      - 'resources/**'
+      - 'stubs/**'
+      - 'composer.json'
+      - '.github/workflows/workbench-tests.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  workbench:
+    name: Workbench app
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - name: Checkout package
+        uses: actions/checkout@v7
+        with:
+          path: package
+          persist-credentials: false
+
+      - name: Checkout workbench app
+        uses: actions/checkout@v7
+        with:
+          repository: pixelworxio/livewire-workflows-testbench
+          ref: main
+          path: app
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: 8.4
+          extensions: mbstring, pdo_sqlite
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # Copies this code into the app. Other packages stay at the versions in the app's lock file.
+      - name: Install dependencies
+        run: |
+          composer config repositories.package '{"type": "path", "url": "../package", "options": {"symlink": false, "versions": {"pixelworxio/livewire-workflows": "2.x-dev"}}}'
+          composer update pixelworxio/livewire-workflows --with-dependencies --no-interaction --prefer-dist
+
+      - name: Check that the app uses this code
+        run: |
+          composer show pixelworxio/livewire-workflows | grep -F '[path] ../package'
+          test ! -L vendor/pixelworxio/livewire-workflows
+          diff -r ../package/src vendor/pixelworxio/livewire-workflows/src
+
+      - name: Create the environment file
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Build assets
+        run: |
+          npm ci
+          npm run build
+
+      - name: Migrate and seed
+        run: |
+          touch database/database.sqlite
+          php artisan migrate --force
+          php artisan db:seed --force
+
+      - run: php artisan test
+
+      - run: php artisan workflows:audit
+
+      - run: php artisan workflows:scan

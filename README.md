@@ -504,6 +504,9 @@ return [
     
     // Middleware applied to all workflow routes
     'middleware' => ['web', 'auth'],
+
+    // Redirect a step URL to the first unfinished earlier step
+    'enforce_step_order' => env('WORKFLOWS_ENFORCE_STEP_ORDER', true),
 ];
 ```
 
@@ -631,7 +634,9 @@ No. State is scoped per workflow and per user. This is by design for data isolat
 <details>
 <summary><strong>What happens if a user jumps to a step URL directly?</strong></summary>
 
-The step page loads, but calling `continue()` will re-evaluate guards and redirect appropriately.
+They are redirected to the first unfinished earlier step, with the URL's route parameters preserved. Finished steps, the current step, and steps without guards still load when nothing before them is unfinished, so back navigation works.
+
+The check only calls each earlier guard's `passes()`. It does not run the other guard hooks, fire events, or change workflow state. To let every step URL load directly, set `WORKFLOWS_ENFORCE_STEP_ORDER=false`.
 </details>
 
 ---

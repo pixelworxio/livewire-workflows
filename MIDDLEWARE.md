@@ -233,6 +233,14 @@ In merge mode, middleware is **combined** from all levels:
 - You want to build middleware layers additively
 - You never want to remove middleware from parent levels
 
+### Step Order Check
+
+In both modes, the package adds its own `EnforceStepOrder` middleware to the end of every step route's list (not the entry route). Your middleware runs first, so the session, authentication, and route model binding are ready before any guard is asked.
+
+It redirects to the first earlier step whose guard does not pass. Set `WORKFLOWS_ENFORCE_STEP_ORDER=false` to turn it off.
+
+The lists shown in this guide leave this middleware out.
+
 ---
 
 ## Common Use Cases
@@ -349,6 +357,7 @@ Set the default middleware for all workflows in `config/livewire-workflows.php`:
 return [
     'middleware' => ['web'], // Default for all workflows
     'middleware_precedence' => 'override', // or 'merge'
+    'enforce_step_order' => true, // false lets every step URL load directly
 ];
 ```
 
